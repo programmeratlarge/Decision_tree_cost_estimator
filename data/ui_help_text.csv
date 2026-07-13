@@ -1,0 +1,6 @@
+key,text
+disclaimer_header,This tool provides planning estimates only and does not constitute a formal quote from the genomics facility.
+target_cells_help,Enter the expected number of cells or nuclei you plan to recover for this sample.
+reads_per_cell_help,The desired number of read pairs per recovered cell. Minimum and typical values shown are guidelines from the rule tables.
+pooling_note,Libraries are grouped into pools based on compatibility. Each pool is sequenced in a separate run or lane.
+staff_review_note,Some options require staff review due to missing or incomplete configuration data. Contact the facility for guidance.

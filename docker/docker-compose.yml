@@ -1,0 +1,16 @@
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: genomics-cost-estimator
+    ports:
+      - "8000:8000"
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "8000"
+      # DATA_DIR: /app/data   # override to mount external config files
+    # Uncomment the volume below to update data files without rebuilding:
+    # volumes:
+    #   - ../data:/app/data:ro
+    restart: unless-stopped

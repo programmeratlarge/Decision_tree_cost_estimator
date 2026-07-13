@@ -216,3 +216,13 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Claude Code
+.claude/
+CLAUDE.md
+
+# Python version pinning (environment-specific)
+.python-version
+
+# Previous implementation kept locally for reference only (never committed to git)
+legacy/

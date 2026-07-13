@@ -1,0 +1,42 @@
+# Python runtime artefacts
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+
+# Version control
+.git/
+.gitignore
+
+# Claude Code
+.claude/
+CLAUDE.md
+
+# Development / test files
+tests/
+.pytest_cache/
+.coverage
+htmlcov/
+.ruff_cache/
+.mypy_cache/
+
+# Environment / tooling
+.python-version
+.env
+.envrc
+
+# Documentation (not needed in image)
+*.md
+!README.md
+
+# Reference material not needed in the image (keeps build context small)
+legacy/
+docker/
+*.docx
+*.xlsx
+*.jpg
+Michigan_app_screen_*.jpg
+facilities.csv
+genomics_rows_from_LIMS_services.csv

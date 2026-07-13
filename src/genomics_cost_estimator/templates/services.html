@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block content %}
+<h2 class="text-lg font-semibold text-slate-800 mb-6">
+  Please select one of the services offered at the Cornell Genomics Facility
+</h2>
+
+<form method="post" action="/select">
+  <fieldset>
+    <legend class="font-semibold text-slate-700 mb-3">Service</legend>
+    <div class="space-y-3">
+      {% for service in services %}
+      <label class="flex items-start gap-3 cursor-pointer">
+        <input type="radio" name="service_key" value="{{ service.service_key }}"
+               class="mt-1 accent-blue-600" {% if loop.first %}checked{% endif %}>
+        <span>
+          <span class="font-medium text-slate-800">{{ service.display_name }}</span>
+          {% if service.notes %}
+          <span class="block text-sm text-slate-500">{{ service.notes }}</span>
+          {% endif %}
+        </span>
+      </label>
+      {% endfor %}
+    </div>
+  </fieldset>
+
+  <div class="flex justify-end mt-8 pt-5 border-t border-slate-100">
+    <button type="submit"
+            class="bg-blue-600 hover:bg-blue-700 text-white font-medium px-5 py-2.5 rounded-md">
+      Next step
+    </button>
+  </div>
+</form>
+{% endblock %}

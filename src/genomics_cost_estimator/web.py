@@ -1,0 +1,508 @@
+"""FastAPI web wizard for the genomics cost estimator.
+
+Routes are deliberately thin: they read/write per-session wizard state and delegate
+all scientific work to the pure functions in pooling/compute/pricing/options/report.
+Wizard state lives in a process-local, in-memory store keyed by a session cookie, so
+nothing is persisted to disk and state is discarded when the process exits (spec §6).
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from datetime import datetime
+from pathlib import Path
+from uuid import uuid4
+
+from fastapi import FastAPI, Form, Request
+from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
+from fastapi.templating import Jinja2Templates
+
+from .compute import calculate_option_result, populate_required_reads
+from .io import DataTables, export_results_to_excel, load_all
+from .models import OptionResult, Pool, Project, Report, Sample
+from .options import (
+    filter_options_for_pool,
+    label_option_result,
+    rank_option_results,
+)
+from .pooling import assign_pools, calculate_pool_fractions, expand_samples_to_libraries
+from .pricing import price_for_service, resolve_price
+from .report import build_report, render_copyable_summary, render_pdf_report
+from .services import get_service, is_configured, list_services
+
+XLSX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+DATA: DataTables = load_all()
+templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
+
+# Ordered wizard steps for the pill/breadcrumb header. Step 1 is the service picker;
+# the rest belong to the live 10x flow.
+STEPS: list[tuple[str, str]] = [
+    ("services", "Service"),
+    ("disclaimer", "Disclaimer"),
+    ("project", "Project"),
+    ("samples", "Samples"),
+    ("pooling", "Pooling"),
+    ("depth", "Depth"),
+    ("options", "Options"),
+    ("report", "Report"),
+]
+
+app = FastAPI(title="Genomics Cost Estimator")
+
+
+# --- session state -------------------------------------------------------------------
+
+
+@dataclass
+class WizardState:
+    service_key: str = ""
+    disclaimer_accepted: bool = False
+    project: Project | None = None
+    assay_code: str = ""
+    library_types: list[str] = field(default_factory=list)
+    samples: list[Sample] = field(default_factory=list)
+    depth_overrides: dict[str, int] = field(default_factory=dict)
+
+
+_SESSIONS: dict[str, WizardState] = {}
+
+
+def _session(request: Request) -> tuple[str, WizardState]:
+    sid = request.cookies.get("sid") or uuid4().hex
+    return sid, _SESSIONS.setdefault(sid, WizardState())
+
+
+def _with_cookie(response: Response, sid: str) -> Response:
+    response.set_cookie("sid", sid, httponly=True, samesite="lax")
+    return response
+
+
+_STEP_KEYS = [key for key, _ in STEPS]
+
+
+def _render(request: Request, sid: str, name: str, active: str, **ctx) -> Response:
+    active_index = _STEP_KEYS.index(active) if active in _STEP_KEYS else -1
+    context = {
+        "request": request,
+        "steps": STEPS,
+        "active": active,
+        "active_index": active_index,
+        **ctx,
+    }
+    return _with_cookie(templates.TemplateResponse(request, name, context), sid)
+
+
+def _redirect(url: str, sid: str) -> Response:
+    return _with_cookie(RedirectResponse(url, status_code=303), sid)
+
+
+# --- calculation pipeline (delegates to pure functions) ------------------------------
+
+
+def _build_pools(state: WizardState) -> list[Pool]:
+    libraries = expand_samples_to_libraries(
+        state.samples,
+        state.library_types,
+        DATA.assay_library_rules,
+        assay_code=state.assay_code,
+        desired_reads_per_cell_override=state.depth_overrides or None,
+    )
+    libraries = populate_required_reads(libraries)
+    pools = assign_pools(libraries, DATA.pooling_compatibility)
+    return [calculate_pool_fractions(pool) for pool in pools]
+
+
+def _option_results_by_pool(
+    pools: list[Pool], pricing_category: str
+) -> dict[str, list[OptionResult]]:
+    results: dict[str, list[OptionResult]] = {}
+    for pool in pools:
+        pool_results: list[OptionResult] = []
+        for option in filter_options_for_pool(pool, DATA.sequencing_options):
+            price_row = price_for_service(DATA.lims_services, option.service_id)
+            price = resolve_price(price_row, pricing_category) if price_row else None
+            result = calculate_option_result(pool, option, price)
+            pool_results.append(result.model_copy(update={"label": label_option_result(result)}))
+        results[pool.pool_id] = rank_option_results(pool_results)
+    return results
+
+
+def _collect_warnings(pools: list[Pool]) -> list[str]:
+    seen: dict[str, None] = {}
+    for pool in pools:
+        for warning in pool.compatibility_warnings:
+            seen.setdefault(warning, None)
+        for lib in pool.library_instances:
+            for warning in lib.warnings:
+                seen.setdefault(warning, None)
+    return list(seen)
+
+
+def _build_report(state: WizardState) -> tuple[Report, list[Pool], dict[str, list[OptionResult]]]:
+    pools = _build_pools(state)
+    results = _option_results_by_pool(pools, state.project.pricing_category)
+    flat_results = [r for pool in pools for r in results[pool.pool_id]]
+    report = build_report(
+        state.project, pools, flat_results, _collect_warnings(pools), DATA.disclaimer
+    )
+    return report, pools, results
+
+
+def _project_slug(name: str) -> str:
+    slug = re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
+    return slug or "project"
+
+
+def _export_filename(project: Project, ext: str) -> str:
+    stamp = datetime.now().strftime("%Y%m%d_%H%M")
+    return f"10x_sequencing_estimate_{_project_slug(project.project_name)}_{stamp}.{ext}"
+
+
+def _rule_for(assay_code: str, library_type: str):
+    return next(
+        (
+            r
+            for r in DATA.assay_library_rules
+            if r.assay_code.upper() == assay_code.upper()
+            and r.library_type.upper() == library_type.upper()
+        ),
+        None,
+    )
+
+
+# --- step 1: service picker + router -------------------------------------------------
+
+
+@app.get("/")
+def services_page(request: Request) -> Response:
+    sid, _ = _session(request)
+    return _render(
+        request, sid, "services.html", "services", services=list_services(DATA.services)
+    )
+
+
+@app.post("/select")
+def select_service(request: Request, service_key: str = Form(...)) -> Response:
+    sid, state = _session(request)
+    entry = get_service(DATA.services, service_key)
+    if entry is None:
+        return _redirect("/", sid)
+    if not is_configured(entry):
+        return _render(request, sid, "not_configured.html", "services", service=entry)
+    state.service_key = service_key
+    return _redirect("/tenx/disclaimer", sid)
+
+
+# --- 10x flow: guards ----------------------------------------------------------------
+
+
+def _tenx_entered(state: WizardState) -> bool:
+    entry = get_service(DATA.services, state.service_key)
+    return entry is not None and is_configured(entry)
+
+
+# --- 10x flow: steps -----------------------------------------------------------------
+
+
+@app.get("/tenx/disclaimer")
+def disclaimer_get(request: Request) -> Response:
+    sid, state = _session(request)
+    if not _tenx_entered(state):
+        return _redirect("/", sid)
+    return _render(request, sid, "tenx/disclaimer.html", "disclaimer", disclaimer=DATA.disclaimer)
+
+
+@app.post("/tenx/disclaimer")
+def disclaimer_post(request: Request, accept: str = Form(default="")) -> Response:
+    sid, state = _session(request)
+    if not _tenx_entered(state):
+        return _redirect("/", sid)
+    if not accept:
+        return _render(
+            request,
+            sid,
+            "tenx/disclaimer.html",
+            "disclaimer",
+            disclaimer=DATA.disclaimer,
+            error="You must acknowledge the disclaimer to continue.",
+        )
+    state.disclaimer_accepted = True
+    return _redirect("/tenx/project", sid)
+
+
+@app.get("/tenx/project")
+def project_get(request: Request) -> Response:
+    sid, state = _session(request)
+    if not state.disclaimer_accepted:
+        return _redirect("/tenx/disclaimer", sid)
+    return _render(request, sid, "tenx/project.html", "project", project=state.project)
+
+
+@app.post("/tenx/project")
+def project_post(
+    request: Request,
+    project_name: str = Form(default=""),
+    pricing_category: str = Form(default=""),
+    pi_contact: str = Form(default=""),
+    is_prepared: str = Form(default=""),
+) -> Response:
+    sid, state = _session(request)
+    if not state.disclaimer_accepted:
+        return _redirect("/tenx/disclaimer", sid)
+    if pricing_category not in ("internal", "external"):
+        return _render(
+            request,
+            sid,
+            "tenx/project.html",
+            "project",
+            project=state.project,
+            error="Pricing category is required (internal or external).",
+        )
+    state.project = Project(
+        project_name=project_name,
+        pricing_category=pricing_category,
+        pi_contact=pi_contact,
+        is_prepared=bool(is_prepared),
+    )
+    return _redirect("/tenx/samples", sid)
+
+
+@app.get("/tenx/samples")
+def samples_get(request: Request) -> Response:
+    sid, state = _session(request)
+    if state.project is None:
+        return _redirect("/tenx/project", sid)
+    assays = sorted({r.assay_code for r in DATA.assay_library_rules})
+    library_types = sorted({r.library_type for r in DATA.assay_library_rules})
+    return _render(
+        request,
+        sid,
+        "tenx/samples.html",
+        "samples",
+        assays=assays,
+        library_types=library_types,
+        state=state,
+    )
+
+
+@app.get("/tenx/samples/row")
+def sample_row(request: Request) -> Response:
+    return templates.TemplateResponse(request, "partials/sample_row.html", {"request": request})
+
+
+@app.post("/tenx/samples")
+def samples_post(
+    request: Request,
+    assay_code: str = Form(...),
+    library_types: list[str] = Form(default=[]),
+    sample_name: list[str] = Form(default=[]),
+    target_cells: list[str] = Form(default=[]),
+) -> Response:
+    sid, state = _session(request)
+    if state.project is None:
+        return _redirect("/tenx/project", sid)
+
+    samples: list[Sample] = []
+    errors: list[str] = []
+    for name, cells in zip(sample_name, target_cells):
+        name = name.strip()
+        if not name:
+            continue
+        try:
+            count = int(cells)
+        except ValueError:
+            errors.append(f"Sample '{name}': target cells must be a whole number.")
+            continue
+        if count <= 0:
+            errors.append(f"Sample '{name}': target cells must be a positive integer.")
+            continue
+        samples.append(Sample(sample_name=name, target_cells=count))
+
+    if not library_types:
+        errors.append("Select at least one library type.")
+    if not samples:
+        errors.append("Enter at least one sample with a positive target-cell count.")
+
+    if errors:
+        assays = sorted({r.assay_code for r in DATA.assay_library_rules})
+        all_types = sorted({r.library_type for r in DATA.assay_library_rules})
+        return _render(
+            request,
+            sid,
+            "tenx/samples.html",
+            "samples",
+            assays=assays,
+            library_types=all_types,
+            state=state,
+            errors=errors,
+        )
+
+    state.assay_code = assay_code
+    state.library_types = library_types
+    state.samples = samples
+    state.depth_overrides = {}
+    return _redirect("/tenx/pooling", sid)
+
+
+@app.get("/tenx/pooling")
+def pooling_get(request: Request) -> Response:
+    sid, state = _session(request)
+    if not state.samples:
+        return _redirect("/tenx/samples", sid)
+    pools = _build_pools(state)
+    return _render(
+        request,
+        sid,
+        "tenx/pooling.html",
+        "pooling",
+        pools=pools,
+        warnings=_collect_warnings(pools),
+    )
+
+
+@app.get("/tenx/depth")
+def depth_get(request: Request) -> Response:
+    sid, state = _session(request)
+    if not state.samples:
+        return _redirect("/tenx/samples", sid)
+    rows = []
+    for lib_type in state.library_types:
+        rule = _rule_for(state.assay_code, lib_type)
+        current = state.depth_overrides.get(
+            lib_type, (rule.typical_reads_per_cell if rule else 0) or 0
+        )
+        rows.append(
+            {
+                "library_type": lib_type,
+                "min": rule.min_reads_per_cell if rule else None,
+                "typical": rule.typical_reads_per_cell if rule else None,
+                "deep": rule.deep_reads_per_cell if rule else None,
+                "current": current,
+            }
+        )
+    return _render(request, sid, "tenx/depth.html", "depth", rows=rows)
+
+
+@app.post("/tenx/depth")
+async def depth_post(request: Request) -> Response:
+    sid, state = _session(request)
+    if not state.samples:
+        return _redirect("/tenx/samples", sid)
+    form = await request.form()
+    overrides: dict[str, int] = {}
+    for lib_type in state.library_types:
+        raw = form.get(f"reads_{lib_type}")
+        if raw:
+            try:
+                overrides[lib_type] = int(raw)
+            except ValueError:
+                continue
+    state.depth_overrides = overrides
+    return _redirect("/tenx/options", sid)
+
+
+@app.get("/tenx/options")
+def options_get(request: Request) -> Response:
+    sid, state = _session(request)
+    if not state.samples or state.project is None:
+        return _redirect("/tenx/samples", sid)
+    pools = _build_pools(state)
+    results = _option_results_by_pool(pools, state.project.pricing_category)
+    return _render(
+        request,
+        sid,
+        "tenx/options.html",
+        "options",
+        pools=pools,
+        results=results,
+    )
+
+
+@app.get("/tenx/report")
+def report_get(request: Request) -> Response:
+    sid, state = _session(request)
+    if not state.samples or state.project is None:
+        return _redirect("/tenx/samples", sid)
+    report, pools, results = _build_report(state)
+    return _render(
+        request,
+        sid,
+        "tenx/report.html",
+        "report",
+        report=report,
+        results=results,
+        pools=pools,
+        copyable=render_copyable_summary(report),
+    )
+
+
+def _attachment_headers(filename: str) -> dict[str, str]:
+    return {"content-disposition": f'attachment; filename="{filename}"'}
+
+
+@app.get("/tenx/export/xlsx")
+def export_xlsx(request: Request) -> Response:
+    sid, state = _session(request)
+    if not state.samples or state.project is None:
+        return _redirect("/tenx/samples", sid)
+    report, _, _ = _build_report(state)
+    content = export_results_to_excel(report, state.project)
+    return Response(
+        content=content,
+        media_type=XLSX_MEDIA_TYPE,
+        headers=_attachment_headers(_export_filename(state.project, "xlsx")),
+    )
+
+
+@app.get("/tenx/export/text")
+def export_text(request: Request) -> Response:
+    sid, state = _session(request)
+    if not state.samples or state.project is None:
+        return _redirect("/tenx/samples", sid)
+    report, _, _ = _build_report(state)
+    return PlainTextResponse(
+        render_copyable_summary(report),
+        headers=_attachment_headers(_export_filename(state.project, "txt")),
+    )
+
+
+@app.get("/tenx/export/pdf")
+def export_pdf(request: Request) -> Response:
+    sid, state = _session(request)
+    if not state.samples or state.project is None:
+        return _redirect("/tenx/samples", sid)
+    report, _, _ = _build_report(state)
+    try:
+        content = render_pdf_report(report)
+    except (OSError, ImportError):
+        # WeasyPrint needs GTK3, which is absent on Windows dev boxes (present in Docker).
+        return HTMLResponse(
+            "<p>PDF export is unavailable on this server (WeasyPrint/GTK3 not installed). "
+            "Use the Excel or copy-to-clipboard export, or ask facility staff.</p>",
+            status_code=503,
+        )
+    return Response(
+        content=content,
+        media_type="application/pdf",
+        headers=_attachment_headers(_export_filename(state.project, "pdf")),
+    )
+
+
+def main() -> None:
+    import os
+
+    import uvicorn
+
+    # HOST defaults to loopback for local dev; Docker sets HOST=0.0.0.0 so the
+    # published port is reachable from outside the container.
+    uvicorn.run(
+        app,
+        host=os.environ.get("HOST", "127.0.0.1"),
+        port=int(os.environ.get("PORT", "8000")),
+    )
+
+
+if __name__ == "__main__":
+    main()

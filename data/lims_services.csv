@@ -1,0 +1,12 @@
+service_id,service_name,base_price,external_price,new_base,new_external,effective_date,display_flag
+2449,NovaSeq:shared lane - first 50M reads (15Gbp),185.00,305.00,,,,TRUE
+2450,NovaSeq:shared lane - addl 50M reads (15Gbp),100.00,165.00,,,,TRUE
+2432,NovaSeqX:10B-300 flowcell (1 lane),1720.00,2820.00,,,,TRUE
+2433,NovaSeqX:25B-300 flowcell (1 lane),2980.00,4885.00,,,,TRUE
+2434,NovaSeq6000: S4 flowcell (1 lane),5000.00,8200.00,,,,TRUE
+2692,AVITI24 Cloudbreak FS: low 2x150 375M (full flowcell),1340.00,2200.00,,,,TRUE
+2693,AVITI24 Cloudbreak FS: med 2x150 750M (full flowcell),1465.00,2405.00,,,,TRUE
+2694,AVITI24 Cloudbreak FS: high 2x150 1500M (full flowcell),1555.00,2550.00,,,,TRUE
+2503,NextSeq2000: P2-200 (XLEAP),2995.00,4910.00,,,,TRUE
+2504,NextSeq2000: P2-300 (XLEAP),3400.00,5575.00,,,,TRUE
+2697,Illumina STAT shorter turn-around time priority fee,390.00,640.00,,,,FALSE

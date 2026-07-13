@@ -1,0 +1,17 @@
+library_type_a,library_type_b,compatible
+GEX,GEX,yes
+ATAC,ATAC,yes
+VDJ,VDJ,yes
+CSP,CSP,yes
+GEX,ATAC,no
+ATAC,GEX,no
+GEX,VDJ,yes
+VDJ,GEX,yes
+GEX,CSP,yes
+CSP,GEX,yes
+VDJ,ATAC,no
+ATAC,VDJ,no
+VDJ,CSP,yes
+CSP,VDJ,yes
+ATAC,CSP,no
+CSP,ATAC,no

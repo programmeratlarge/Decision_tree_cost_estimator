@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block content %}
+<h2 class="text-lg font-semibold text-slate-800 mb-4">Depth selection</h2>
+<p class="text-slate-500 mb-6">
+  Recommended minimum / typical / deep reads per cell come from the maintained assay rules.
+  Edit the reads/cell for each library type, then compare sequencing options.
+</p>
+
+<form method="post" action="/tenx/depth" class="max-w-3xl">
+  <table class="w-full text-sm border border-slate-200 rounded-lg overflow-hidden mb-6">
+    <thead>
+      <tr class="text-left text-slate-500 bg-slate-50 border-b border-slate-200">
+        <th class="px-4 py-2">Library type</th>
+        <th class="px-4 py-2 text-right">Min</th>
+        <th class="px-4 py-2 text-right">Typical</th>
+        <th class="px-4 py-2 text-right">Deep</th>
+        <th class="px-4 py-2 text-right">Your reads/cell</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr class="border-b border-slate-50">
+        <td class="px-4 py-2 font-medium">{{ row.library_type }}</td>
+        <td class="px-4 py-2 text-right text-slate-500">{{ "{:,}".format(row.min) if row.min else '—' }}</td>
+        <td class="px-4 py-2 text-right text-slate-500">{{ "{:,}".format(row.typical) if row.typical else '—' }}</td>
+        <td class="px-4 py-2 text-right text-slate-500">{{ "{:,}".format(row.deep) if row.deep else '—' }}</td>
+        <td class="px-4 py-2 text-right">
+          <input type="number" min="1" name="reads_{{ row.library_type }}" value="{{ row.current }}"
+                 class="w-32 border border-slate-300 rounded-md px-3 py-1.5 text-right">
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="flex justify-between pt-5 border-t border-slate-100">
+    <a href="/tenx/pooling" class="bg-white border border-slate-300 text-slate-700 px-5 py-2.5 rounded-md">&larr; Back</a>
+    <button type="submit"
+            class="bg-blue-600 hover:bg-blue-700 text-white font-medium px-5 py-2.5 rounded-md">
+      Compare options
+    </button>
+  </div>
+</form>
+{% endblock %}

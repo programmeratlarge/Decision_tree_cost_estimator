@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Cornell Genomics Facility Cost Estimator{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/htmx.org@1.9.12"
+          integrity="sha384-ujb1lZYygJmzgSwoxRggbCHcjc0rB2XoQrxeTUQyRjrOnlCoYta87iKBWq3EsdM2"
+          crossorigin="anonymous"></script>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen">
+  <div class="max-w-5xl mx-auto px-4 py-8">
+    <h1 class="text-3xl font-bold text-slate-800 mb-6">
+      Cornell Genomics Facility Cost Estimator
+    </h1>
+
+    <div class="bg-white rounded-lg shadow-sm border border-slate-200">
+      {% if active %}
+      <div class="flex justify-center gap-1 flex-wrap py-5 border-b border-slate-100">
+        {% for key, label in steps %}
+          {% set idx = loop.index0 %}
+          {% if idx == active_index %}
+            {% set pill = "bg-blue-600 text-white" %}
+          {% elif idx < active_index %}
+            {% set pill = "bg-slate-200 text-slate-500" %}
+          {% else %}
+            {% set pill = "bg-slate-100 text-slate-400" %}
+          {% endif %}
+          <span class="px-3 py-1.5 rounded-full text-sm font-medium {{ pill }}">
+            {% if idx < active_index %}&#10003;&nbsp;{% endif %}{{ label }}
+          </span>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <div class="p-8">
+        {% block content %}{% endblock %}
+      </div>
+    </div>
+  </div>
+</body>
+</html>

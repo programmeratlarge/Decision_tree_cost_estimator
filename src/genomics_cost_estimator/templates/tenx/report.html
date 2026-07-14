@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% from "tenx/_labels.html" import label_badge %}
+{% block content %}
+<div class="flex items-center justify-between mb-4">
+  <h2 class="text-lg font-semibold text-slate-800">Estimate report</h2>
+  <div class="flex gap-2">
+    <button type="button" id="copy-btn"
+            onclick="navigator.clipboard.writeText(document.getElementById('copyable').value).then(function(){var b=document.getElementById('copy-btn');b.textContent='Copied!';setTimeout(function(){b.textContent='Copy summary';},1500);})"
+            class="bg-white border border-slate-300 text-slate-700 px-4 py-2 rounded-md text-sm">
+      Copy summary
+    </button>
+    <a href="/tenx/export/text" class="bg-white border border-slate-300 text-slate-700 px-4 py-2 rounded-md text-sm">Download .txt</a>
+    <a href="/tenx/export/xlsx" class="bg-white border border-slate-300 text-slate-700 px-4 py-2 rounded-md text-sm">Download .xlsx</a>
+    <a href="/tenx/export/pdf" class="bg-blue-600 hover:bg-blue-700 text-white font-medium px-4 py-2 rounded-md text-sm">Download PDF</a>
+  </div>
+</div>
+
+<textarea id="copyable" class="sr-only" aria-hidden="true" tabindex="-1">{{ copyable }}</textarea>
+
+<section class="mb-8">
+  <h3 class="font-semibold text-slate-700 mb-2">Input summary</h3>
+  <div class="rounded-md bg-slate-50 border border-slate-200 p-4 text-sm whitespace-pre-line text-slate-700">{{ report.input_summary }}</div>
+</section>
+
+<section class="mb-8">
+  <h3 class="font-semibold text-slate-700 mb-2">Pool summary &amp; depth</h3>
+  {% for pool in report.pool_summary %}
+  <div class="border border-slate-200 rounded-lg mb-4 overflow-hidden">
+    <div class="bg-slate-50 px-4 py-2 border-b border-slate-200 flex justify-between text-sm">
+      <span class="font-semibold text-slate-800">{{ pool.pool_id }}</span>
+      <span class="text-slate-600">Requested reads: {{ "{:,}".format(pool.total_requested_reads) }}</span>
+    </div>
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="text-left text-slate-500 border-b border-slate-100">
+          <th class="px-4 py-2">Sample</th><th class="px-4 py-2">Library</th>
+          <th class="px-4 py-2 text-right">Target cells</th>
+          <th class="px-4 py-2 text-right">Reads/cell</th>
+          <th class="px-4 py-2 text-right">Required reads</th>
+          <th class="px-4 py-2 text-right">Fraction</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for lib in pool.library_instances %}
+        <tr class="border-b border-slate-50">
+          <td class="px-4 py-2">{{ lib.sample_name }}</td>
+          <td class="px-4 py-2">{{ lib.library_type }}</td>
+          <td class="px-4 py-2 text-right">{{ "{:,}".format(lib.target_cells) }}</td>
+          <td class="px-4 py-2 text-right">{{ "{:,}".format(lib.desired_reads_per_cell) }}</td>
+          <td class="px-4 py-2 text-right">{{ "{:,}".format(lib.required_reads) }}</td>
+          <td class="px-4 py-2 text-right">{{ "%.1f%%" | format(lib.pool_fraction * 100) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endfor %}
+</section>
+
+<section class="mb-8">
+  <h3 class="font-semibold text-slate-700 mb-2">Sequencing options</h3>
+  {% for pool in pools %}
+  <div class="mb-4">
+    <p class="text-sm text-slate-600 mb-1">{{ pool.pool_id }}</p>
+    <div class="border border-slate-200 rounded-lg overflow-hidden">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="text-left text-slate-500 bg-slate-50 border-b border-slate-200">
+            <th class="px-4 py-2">Option</th><th class="px-4 py-2 text-right">Capacity</th>
+            <th class="px-4 py-2 text-right">Coverage</th><th class="px-4 py-2 text-right">Cost</th>
+            <th class="px-4 py-2">Assessment</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in results[pool.pool_id] %}
+          <tr class="border-b border-slate-50">
+            <td class="px-4 py-2">{{ r.sequencing_option.display_name }}</td>
+            <td class="px-4 py-2 text-right">{{ "{:,}".format(r.purchased_capacity) }}</td>
+            <td class="px-4 py-2 text-right">{{ "%.2f&times;" | format(r.coverage_factor) | safe }}</td>
+            <td class="px-4 py-2 text-right">{% if r.cost is not none %}${{ "{:,.2f}".format(r.cost) }}{% else %}staff review{% endif %}</td>
+            <td class="px-4 py-2">{{ label_badge(r.label) }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endfor %}
+</section>
+
+{% if report.warnings %}
+<section class="mb-8">
+  <h3 class="font-semibold text-slate-700 mb-2">Warnings</h3>
+  <div class="rounded-md bg-amber-50 border border-amber-200 text-amber-800 px-4 py-3 text-sm">
+    <ul class="list-disc list-inside">{% for w in report.warnings %}<li>{{ w }}</li>{% endfor %}</ul>
+  </div>
+</section>
+{% endif %}
+
+<section class="mb-6">
+  <div class="border-t-2 border-slate-300 pt-4">
+    <div class="flex items-start gap-3">
+      <span class="text-2xl">&#9873;</span>
+      <div>
+        <h3 class="font-semibold text-slate-800 mb-1">Disclaimer</h3>
+        <div class="text-sm text-slate-600 whitespace-pre-line">{{ report.disclaimer }}</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="flex justify-between pt-5 border-t border-slate-100">
+  <a href="/tenx/options" class="bg-white border border-slate-300 text-slate-700 px-5 py-2.5 rounded-md">&larr; Back to options</a>
+  <a href="/" class="bg-white border border-slate-300 text-slate-700 px-5 py-2.5 rounded-md">Start over</a>
+</div>
+{% endblock %}

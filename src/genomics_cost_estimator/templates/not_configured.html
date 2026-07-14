@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-2xl">
+  <h2 class="text-lg font-semibold text-slate-800 mb-3">{{ service.display_name }}</h2>
+  <div class="rounded-md bg-amber-50 border border-amber-200 p-5 text-slate-700">
+    <p class="font-medium text-amber-800 mb-1">Not yet configured in this tool.</p>
+    <p>
+      Cost estimation for this service is not available here yet. Please contact staff
+      at the Cornell Genomics Facility to plan and price this work.
+    </p>
+    {% if service.notes %}
+    <p class="text-sm text-slate-500 mt-3">{{ service.notes }}</p>
+    {% endif %}
+  </div>
+  <div class="mt-8 pt-5 border-t border-slate-100">
+    <a href="/" class="bg-white border border-slate-300 text-slate-700 px-5 py-2.5 rounded-md">
+      &larr; Back to services
+    </a>
+  </div>
+</div>
+{% endblock %}

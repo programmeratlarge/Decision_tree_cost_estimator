@@ -1,0 +1,80 @@
+"id","name","short_name","email","email_from","ccemail","account","objOverride","discretionary","remit","invoiceaddr","invoicephone","invoicefax","invoiceweb","invoicelogo","duo","sortorder","displaycust","workflow","deprecated","nonclc","isCLC","staffHomepage"
+1,"Oligonucleotide Synthesis","Oligo","","","","",NULL,"","Cornell University, PO Box 6705, Ithaca, NY 14851-6705","",NULL,NULL,NULL,NULL,"",34,0,0,1,0,1,0
+2,"Genomics (Full Service Sanger Sequencing)","Genomics","brc_genomics@cornell.edu","brc_genomics@cornell.edu","","U353803--4020--",NULL,"U353810-006-4010--","Cornell University, PO Box 6705, Ithaca, NY 14851-6705","",NULL,NULL,"www.biotech.cornell.edu",NULL,"006",74,1,0,0,0,1,1
+3,"Bioinformatics (Software/IT)","Bioinformatics","bio-it@biotech.cornell.edu","bio-it@biotech.cornell.edu","","U353805--4020--",NULL,"U353810-805-4010--","Cornell University, PO Box 6705, Ithaca, NY 14851-6705","",NULL,NULL,NULL,NULL,"805",78,1,0,0,0,1,1
+4,"Imaging","Imaging","brc_imaging@cornell.edu","brc_imaging@cornell.edu","","U353801--4020--",NULL,"U353810-801-4010--","Cornell University, PO Box 6705, Ithaca, NY 14851-6705","",NULL,NULL,NULL,NULL,"801",24,1,0,0,0,1,0
+5,"Freezer Program","Freezer Program","brc_genomics@cornell.edu","brc_genomics@cornell.edu","","U353803-006-4020--",NULL,"U353810-006-4010--","Cornell University, PO Box 6705, Ithaca, NY 14851-6705","",NULL,NULL,"www.biotech.cornell.edu",NULL,"802",68,0,0,1,0,1,0
+6,"Genomics (Fragment Analysis)","Genomics","brc_genomics@cornell.edu","brc_genomics@cornell.edu","","U353803--4020--",NULL,"U353810-006-4010--","Cornell University, PO Box 6705, Ithaca, NY 14851-6705","",NULL,NULL,"www.biotech.cornell.edu",NULL,"007",72,1,0,0,0,1,0
+7,"Genomics (Ready To Load Sanger Sequencing)","Genomics","brc_genomics@cornell.edu","brc_genomics@cornell.edu","","U353803--4020--",NULL,"U353810-006-4010--","Cornell University, PO Box 6705, Ithaca, NY 14851-6705","",NULL,NULL,"www.biotech.cornell.edu",NULL,"010",46,1,0,0,0,1,0
+8,"Genomics (Shared Equipment Usage)","Genomics","brc_genomics@cornell.edu","brc_genomics@cornell.edu","","U353803--4020--",NULL,"U353810-006-4010--","Cornell University, PO Box 6705, Ithaca, NY 14851-6705","",NULL,NULL,"www.biotech.cornell.edu",NULL,"008",70,1,1,0,0,1,0
+9,"Protein Sequencing","Protein Seq","","","","U353901--4020--",NULL,"U353810--4010--","Cornell University, PO Box 6705, Ithaca, NY 14851-6705","",NULL,NULL,NULL,NULL,"001",40,0,0,0,0,1,0
+10,"Proteomics","Proteomics","brc_proteomics@cornell.edu","brc_proteomics@cornell.edu","","U353901--4020--",NULL,"U353810-901-4010--","Cornell University, PO Box 6705, Ithaca, NY 14851-6705","",NULL,NULL,NULL,NULL,"901",42,1,0,0,0,1,1
+11,"IDT Oligo Sales","Oligo Sales","","","","U353810--4020--",NULL,"U353810--4010--","Cornell University, PO Box 6705, Ithaca, NY 14851-6705","",NULL,NULL,NULL,NULL,"810",14,0,0,0,0,NULL,0
+12,"TAB Replenishment","TAB Repl","","","","U353804--4020--",NULL,"U353810--4010--","Cornell University, PO Box 6705, Ithaca, NY 14851-6705","",NULL,NULL,NULL,NULL,"000",52,0,0,1,0,NULL,0
+13,"Genomics (NGS Support)","Genomics NGS","brc_genomics@cornell.edu","brc_genomics@cornell.edu","","U353803--4020--",NULL,"U353810-006-4010--","Cornell University, PO Box 6705, Ithaca, NY 14851-6705","",NULL,NULL,"www.biotech.cornell.edu",NULL,"020",22,1,1,0,0,1,1
+14,"Discretionary - Sequencing","Seq Discret","","","","U353803-006-6540--",NULL,"U353810-006-4010--","Cornell University, PO Box 6705, Ithaca, NY 14851-6705","",NULL,NULL,NULL,NULL,"006",4,0,0,0,0,NULL,0
+15,"Plant Science Center","Plant Science Center","","","","1753301--4020--",NULL,"U353810--4010--","Cornell University, PO Box 6705, Ithaca, NY 14851-6705","",NULL,NULL,NULL,NULL,"131",36,0,0,0,0,NULL,0
+16,"USDA Buckler","USDA Buckler","","","","U353400--4020--",NULL,"U353400-302-4010--","Cornell University, PO Box 6705, Ithaca, NY 14851-6705","",NULL,NULL,NULL,NULL,"302",60,0,0,0,0,NULL,0
+17,"Transgenic Mouse Facility","Transgenic Mouse Fac","lsclc_transgenic@cornell.edu","lsclc_transgenic@cornell.edu","","1753802-182-4020--",NULL,"U353810-182-4010--","Cornell University, PO Box 6705, Ithaca, NY 14851-6705","",NULL,NULL,NULL,NULL,"182",54,0,0,1,0,1,0
+18,"Protein Production","Protein Prod","cuprotein@cornell.edu","cuprotein@cornell.edu","","",NULL,"U353810--4010--","Cornell University, PO Box 6705, Ithaca, NY 14851-6705","",NULL,NULL,NULL,NULL,"809",38,0,0,0,0,1,0
+19,"Flow Cytometry OLD","FACS","","","","",NULL,"","Cornell University, PO Box 6705, Ithaca, NY 14851-6705","",NULL,NULL,NULL,NULL,"000",6,0,0,1,0,1,0
+20,"SNP Facility","SNP Facility","","","","U353803--4020--",NULL,"U353810-006-4010--","Cornell University, PO Box 6705, Ithaca, NY 14851-6705","",NULL,NULL,NULL,NULL,"005",50,0,0,0,0,1,0
+21,"Gene Gun","Gene Gun","","","","U353805--4020--",NULL,"U353810-906-4010--","Cornell University, PO Box 6705, Ithaca, NY 14851-6705","",NULL,NULL,NULL,NULL,"906",8,0,0,1,0,1,0
+23,"Human Nutritional Chemistry Service Laboratory","HNCSL","","","","3993004--4020--",NULL,"3993004--4010--","Cornell University, PO Box 6705, Ithaca, NY 14851-6705","Cornell University
+Division of Nutritional Sciences
+2nd Floor, MVR-West
+Ithaca, New York 14853","607-254-6427","607-255-0178","nutrition.cornell.edu","hmru.png","399",12,0,0,0,1,NULL,0
+24,"Proteomics Resource","Proteomics","","","","U353901--4020--",NULL,"U353810-901-4010--","Cornell University, PO Box 6705, Ithaca, NY 14851-6705","",NULL,NULL,NULL,NULL,"710",44,0,0,0,0,NULL,0
+25,"Sequencing Resource","Sequencing","","","","U353810--4020--",NULL,"U353810--4010--","Cornell University, PO Box 6705, Ithaca, NY 14851-6705","",NULL,NULL,NULL,NULL,"710",48,0,0,0,0,NULL,0
+26,"Affymetrix (DNA FAC)","Affymetrix","brc_genomics@cornell.edu","brc_genomics@cornell.edu","","U353803--4020--",NULL,"U353810-006-4010--","Cornell University, PO Box 6705, Ithaca, NY 14851-6705","",NULL,NULL,NULL,NULL,"015",2,0,0,1,0,1,0
+27,"IGD Debt","IGD Debt","","","","U353810-810-4020--",NULL,"U353810-810-4010--","Cornell University, PO Box 6705, Ithaca, NY 14851-6705","",NULL,NULL,NULL,NULL,"810",16,0,0,0,0,NULL,0
+28,"NERLSCD2007","NERLSCD","","","","U353810-334-6385--",NULL,"U353810-334-4010--","Cornell University, PO Box 6705, Ithaca, NY 14851-6705","",NULL,NULL,NULL,NULL,"334",32,0,0,0,0,NULL,0
+29,"Genomics (Mircoarrays)","Genomics","brc_genomics@cornell.edu","brc_genomics@cornell.edu","","U353803--4020--",NULL,"U353810-006-4010--","Cornell University, PO Box 6705, Ithaca, NY 14851-6705","",NULL,NULL,"www.biotech.cornell.edu",NULL,"004",18,0,0,1,0,1,0
+30,"Genomics (Illumina Sequencing)","Genomics","brc_genomics@cornell.edu","brc_genomics@cornell.edu","","U353803--4020--",NULL,"U353810-006-4010--","Cornell University, PO Box 6705, Ithaca, NY 14851-6705","",NULL,NULL,"www.biotech.cornell.edu",NULL,"017",20,1,0,0,0,1,1
+31,"454 Sequencing","454 Sequencing","brc_genomics@cornell.edu","brc_genomics@cornell.edu","","U353803--4020--",NULL,"U353810-006-4010--","Cornell University, PO Box 6705, Ithaca, NY 14851-6705","",NULL,NULL,NULL,NULL,"016",76,0,0,1,0,1,0
+32,"Bioinformatics","Bioinformatics","support@biohpc.cornell.edu","support@biohpc.cornell.edu","","U353305--4020--",NULL,"U353810-305-4010--","Cornell University, PO Box 6705, Ithaca, NY 14851-6705","",NULL,NULL,NULL,NULL,"000",10,0,0,0,0,1,0
+33,"Nimblegen Array","Nimblegen","brc_genomics@cornell.edu","brc_genomics@cornell.edu","","U353803--4020--",NULL,"U353810-006-4010--","Cornell University, PO Box 6705, Ithaca, NY 14851-6705","",NULL,NULL,NULL,NULL,"825",66,0,0,1,0,1,0
+34,"Sequenom MassArray (Methylation)","Sequenom Methylation","brc_genomics@cornell.edu","brc_genomics@cornell.edu","","U353803--4020--",NULL,"U353810-006-4010--","Cornell University, PO Box 6705, Ithaca, NY 14851-6705","",NULL,NULL,NULL,NULL,"825",62,0,1,0,0,1,0
+35,"Sequenom MassArray (SNP)","Sequenom SNP","brc_genomics@cornell.edu","brc_genomics@cornell.edu","","U353803--4020--",NULL,"U353810-006-4010--","Cornell University, PO Box 6705, Ithaca, NY 14851-6705","",NULL,NULL,NULL,NULL,"825",64,0,1,0,0,1,0
+36,"Imaging - Micro CT","Micro CT","brc_imaging@cornell.edu","brc_imaging@cornell.edu","","U353804--4020--",NULL,"U353810-804-4010--","Cornell University, PO Box 6705, Ithaca, NY 14851-6705","",NULL,NULL,NULL,NULL,"000",28,1,0,0,0,1,1
+37,"Genomics (Large Projects)","Genomics Large Projects","brc_genomics-projects@cornell.edu","brc_genomics-projects@cornell.edu","","U353803--4020--",NULL,"U353810-006-4020--","Cornell University, PO Box 6705, Ithaca, NY 14851-6705","Cornell University
+130 Biotechnology Building
+Ithaca, New York 14853","607-254-4849",NULL,"www.biotech.cornell.edu",NULL,"302",58,1,1,0,0,1,1
+38,"Biotechnology Administrative","Biotech Admin","","","","U353760--4020--",NULL,"U353810--4010--","Cornell University, PO Box 6705, Ithaca, NY 14851-6705","",NULL,NULL,NULL,NULL,"000",56,0,0,0,0,NULL,0
+39,"Imaging - Nano CT","Nano CT","brc_imaging@cornell.edu","brc_imaging@cornell.edu","","U353806--4020--",NULL,"U353810-804-4010--","Cornell University, PO Box 6705, Ithaca, NY 14851-6705","Cornell University
+B48 Weill Hall
+Ithaca, New York 14853","607-255-1593","607-254-6379","www.biotech.cornell.edu",NULL,"000",30,1,0,0,0,1,1
+40,"MBG Freezer Program","MBG FP","ad20@cornell.edu","ad20@cornell.edu","","1653800--4020--","6545","1653800--4020--","Cornell University, PO Box 6705, Ithaca, NY 14851-6705","Cornell University
+526 Campus Road
+G45 Biotechnology Building
+Ithaca, NY 14853","607-255-2425",NULL,"pg41@cornell.edu",NULL,"000",100,0,0,0,1,NULL,0
+41,"Human Metabolic Research Unit","HMRU","","","","3993008--4020--",NULL,"3993008--4010--","Cornell University, PO Box 6705, Ithaca, NY 14851-6705","Cornell University
+Division of Nutritional Sciences
+2nd Floor, MVR-West
+Ithaca, New York 14853","607-254-6427","607-255-0178","nutrition.cornell.edu","hmru.png","399",12,0,0,1,1,NULL,0
+42,"Plant Transformation Facility","Plant Transformation","","","","1263106--4020--",NULL,"1263107--4020--","Cornell University, PO Box 6705, Ithaca, NY 14851-6705","",NULL,NULL,NULL,NULL,"000",80,0,0,0,1,NULL,0
+43,"Metabolomics","Metabolomics","brc_metabolomics@cornell.edu","brc_metabolomics@cornell.edu","","U353901--4020--",NULL,"U353810-901-4010--","Cornell University, PO Box 6705, Ithaca, NY 14851-6705","",NULL,NULL,NULL,NULL,"000",46,1,0,0,0,1,1
+44,"TREx","TREx","brc_trex@cornell.edu","brc_trex@cornell.edu","","U353803--4020--",NULL,"U353810-006-4010--","Cornell University, PO Box 6705, Ithaca, NY 14851-6705","Cornell University
+130 Biotechnology Building
+Ithaca, New York 14850","607-255-2300",NULL,"www.biotech.cornell.edu/brc",NULL,"",0,1,1,0,0,1,1
+301,"GBS","GBS","cba9@cornell.edu","cba9@cornell.edu","","U353400--4020--",NULL,"U353810-006-4010--","Cornell University, PO Box 6705, Ithaca, NY 14851-6705","",NULL,NULL,NULL,NULL,"302",200,0,0,0,0,NULL,0
+302,"Genomics","Genomics","brc_genomics@cornell.edu","brc_genomics@cornell.edu","","U353803-017-4020--",NULL,"U353810-006-4010--","Cornell University, PO Box 6705, Ithaca, NY 14851-6705","",NULL,NULL,"www.biotech.cornell.edu",NULL,"017",0,0,0,1,0,1,0
+303,"Cornell MRI Facility","CMRIF","mri@cornell.edu","mri@cornell.edu","","3213135--4020--",NULL,"3213135--4020--","Cornell University, PO Box 6705, Ithaca, NY 14851-6705","Cornell MRI Facility
+Cornell University
+G301 Martha Van Rensselaer Hall
+Ithaca, New York 14853","607-255-0306","607-255-2122",NULL,"cornell_24_notrans.png","000",500,0,0,0,1,NULL,0
+304,"Biotech Conference Room Rental","Biotech Conf","","","","U353811--4020--","6631","U353800--4110--","Cornell University, PO Box 6705, Ithaca, NY 14851-6705","",NULL,NULL,NULL,NULL,"000",600,0,0,0,0,NULL,0
+305,"HEP-EEG","HEP-EEG","jj324@cornell.edu","jj324@cornell.edu","","3213301--4020--",NULL,"3213301--4010--","Cornell University, PO Box 6705, Ithaca, NY 14851-6705","Human Electroencephalography and Psychophysiology Lab
+Department of Human Development
+Cornell University
+256 Human Ecology Building
+Ithaca, NY 14850","607-255-9883","607-255-9856","www.human.cornell.edu/hd/eeglab",NULL,"000",501,0,0,0,1,NULL,0
+306,"CLASSE","CLASSE","wms8@cornell.edu","wms8@cornell.edu","","U353904--4020--",NULL,"U353810-904-4010--","","",NULL,NULL,NULL,NULL,"",502,0,0,0,1,NULL,0
+308,"Flow Cytometry","FACS","brc_facs@cornell.edu","brc_facs@cornell.edu","","U353808--4020--",NULL,"U353810-801-4010--","Cornell University, PO Box 6705, Ithaca, NY 14851-6705","Cornell University
+B48 Weill Hall
+Ithaca, New York 14853","607-255-1593","607-254-6379","www.biotech.cornell.edu",NULL,"000",30,1,0,0,0,1,1
+309,"Epigenomics","Epigenomics","brc_epigenomics@cornell.edu","brc_epigenomics@cornell.edu","","U353904--4020--",NULL,"U353810-904-4010--","Cornell University, PO Box 6705, Ithaca, NY 14851-6705","",NULL,NULL,"www.biotech.cornell.edu",NULL,"000",40,1,0,0,0,1,0
+310,"Genomics Innovation Hub","Genomics Innovation Hub","brc_genomics-inn@cornell.edu","brc_genomics-inn@cornell.edu","","U353905--4020--",NULL,"U353810-905-4010--","Cornell University, PO Box 6705, Ithaca, NY 14851-6705","",NULL,NULL,"www.biotech.cornell.edu",NULL,"",50,1,0,0,0,1,0
+311,"Parking","Parking","brc_director@cornell.edu","brc_noreply@cornell.edu","","U353850--4020--",NULL,"U353810--4010--","Cornell University, PO Box 6705, Ithaca, NY 14851-6705","",NULL,NULL,"www.biotech.cornell.edu",NULL,"",55,1,0,0,0,1,0
+312,"Biomolecular Analysis","BA","brc_biomolecular-analysis@cornell.edu","brc_biomolecular-analysis@cornell.edu","","U353906--4020--",NULL,"U353810--4010--","Cornell University, PO Box 6705, Ithaca, NY 14851-6705","",NULL,NULL,"www.biotech.cornell.edu",NULL,"906",53,1,0,0,0,1,0
+313,"Spatial Transcriptomics (Merscope)","Merscope","brc_imaging@cornell.edu","brc_imaging@cornell.edu","","U353903--4020--",NULL,"U353810--4010--","Cornell University, PO Box 6705, Ithaca, NY 14851-6705","",NULL,NULL,"www.biotech.cornell.edu",NULL,"",75,1,0,0,0,1,0

@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block content %}
+<h2 class="text-lg font-semibold text-slate-800 mb-4">Pooling review</h2>
+<p class="text-slate-500 mb-6">
+  Compatible library instances are grouped into pools using the maintained compatibility
+  rules. Reads/cell here use typical defaults; adjust them in the next step.
+</p>
+
+{% if warnings %}
+<div class="rounded-md bg-amber-50 border border-amber-200 text-amber-800 px-4 py-3 mb-6">
+  <p class="font-medium mb-1">Staff review</p>
+  <ul class="list-disc list-inside text-sm">
+    {% for w in warnings %}<li>{{ w }}</li>{% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+{% for pool in pools %}
+<div class="border border-slate-200 rounded-lg mb-5 overflow-hidden">
+  <div class="bg-slate-50 px-4 py-3 border-b border-slate-200 flex justify-between">
+    <span class="font-semibold text-slate-800">{{ pool.pool_id }}</span>
+    <span class="text-slate-600">Library types: {{ pool.library_types | join(', ') }}</span>
+  </div>
+  <table class="w-full text-sm">
+    <thead>
+      <tr class="text-left text-slate-500 border-b border-slate-100">
+        <th class="px-4 py-2">Sample</th>
+        <th class="px-4 py-2">Library</th>
+        <th class="px-4 py-2 text-right">Target cells</th>
+        <th class="px-4 py-2 text-right">Required reads</th>
+        <th class="px-4 py-2 text-right">Pool fraction</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for lib in pool.library_instances %}
+      <tr class="border-b border-slate-50 {{ 'bg-slate-50/50' if loop.index is even }}">
+        <td class="px-4 py-2">{{ lib.sample_name }}</td>
+        <td class="px-4 py-2">{{ lib.library_type }}</td>
+        <td class="px-4 py-2 text-right">{{ "{:,}".format(lib.target_cells) }}</td>
+        <td class="px-4 py-2 text-right">{{ "{:,}".format(lib.required_reads) }}</td>
+        <td class="px-4 py-2 text-right">{{ "%.1f%%" | format(lib.pool_fraction * 100) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr class="font-medium text-slate-700">
+        <td class="px-4 py-2" colspan="3">Total requested reads</td>
+        <td class="px-4 py-2 text-right" colspan="2">{{ "{:,}".format(pool.total_requested_reads) }}</td>
+      </tr>
+    </tfoot>
+  </table>
+</div>
+{% endfor %}
+
+<div class="flex justify-between pt-5 border-t border-slate-100">
+  <a href="/tenx/samples" class="bg-white border border-slate-300 text-slate-700 px-5 py-2.5 rounded-md">&larr; Back</a>
+  <a href="/tenx/depth" class="bg-blue-600 hover:bg-blue-700 text-white font-medium px-5 py-2.5 rounded-md">Set depth</a>
+</div>
+{% endblock %}

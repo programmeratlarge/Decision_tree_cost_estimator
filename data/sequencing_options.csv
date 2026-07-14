@@ -1,0 +1,11 @@
+service_id,display_name,instrument,run_unit,read_capacity_pairs,read_format,max_cycles,chemistry,timing,notes,visible
+2449,Shared Lane (first 50M),NovaSeq X Plus,shared_lane_first_50m,50000000,PE,300,XLEAP,,First 50M-read-pair increment. Add increments as needed (service 2450).,TRUE
+2450,Shared Lane (additional 50M),NovaSeq X Plus,shared_lane_add_50m,50000000,PE,300,XLEAP,,Each additional 50M read-pair increment after the first.,TRUE
+2432,NovaSeqX 10B-300 (1 lane),NovaSeq X Plus,lane,5000000000,PE,300,XLEAP,,Single lane of a 10B flowcell. Estimated ~5B read pairs. Confirm capacity with staff.,TRUE
+2433,NovaSeqX 25B-300 (1 lane),NovaSeq X Plus,lane,12500000000,PE,300,XLEAP,,Single lane of a 25B flowcell. Estimated ~12.5B read pairs. Confirm capacity with staff.,TRUE
+2434,NovaSeq6000 S4 (1 lane),NovaSeq 6000,lane,2000000000,PE,200,,,Single lane of a NovaSeq 6000 S4 flowcell. Estimated ~2B read pairs. Confirm capacity with staff.,TRUE
+2692,AVITI24 low 2x150 375M (full flowcell),AVITI24,flowcell,375000000,PE,150,Cloudbreak FS,,Full 2-lane AVITI24 flowcell. Suitable for small experiments or secondary libraries.,TRUE
+2693,AVITI24 med 2x150 750M (full flowcell),AVITI24,flowcell,750000000,PE,150,Cloudbreak FS,,Full 2-lane AVITI24 flowcell. Good match for single GEX or ATAC pool ~690M reads.,TRUE
+2694,AVITI24 high 2x150 1500M (full flowcell),AVITI24,flowcell,1500000000,PE,150,Cloudbreak FS,,Full 2-lane AVITI24 flowcell. Higher throughput for larger experiments.,TRUE
+2503,NextSeq2000 P2-200 XLEAP,NextSeq 2000,run,400000000,PE,200,XLEAP,,Single P2 flowcell run with 200-cycle XLEAP kit. Estimated ~400M read pairs.,TRUE
+2504,NextSeq2000 P2-300 XLEAP,NextSeq 2000,run,400000000,PE,300,XLEAP,,Single P2 flowcell run with 300-cycle XLEAP kit. Estimated ~400M read pairs.,TRUE

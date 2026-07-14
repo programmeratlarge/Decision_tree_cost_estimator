@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>10x Sequencing Estimate</title>
+  <style>
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 10pt;
+      margin: 1.5cm 2cm;
+      color: #222;
+    }
+    h1 { font-size: 15pt; color: #2c3e50; margin-bottom: 0.2em; }
+    h2 { font-size: 12pt; color: #34495e; border-bottom: 1px solid #bdc3c7;
+         padding-bottom: 2px; margin-top: 1.2em; margin-bottom: 0.4em; }
+    h3 { font-size: 11pt; color: #555; margin: 0.6em 0 0.2em; }
+    table { border-collapse: collapse; width: 100%; margin-bottom: 0.8em; font-size: 9pt; }
+    th { background: #ecf0f1; text-align: left; padding: 4px 6px;
+         border: 1px solid #bdc3c7; white-space: nowrap; }
+    td { padding: 3px 6px; border: 1px solid #dde; vertical-align: top; }
+    tr:nth-child(even) td { background: #f9f9f9; }
+    .disclaimer {
+      background: #fef9e7; border: 1px solid #f39c12;
+      padding: 0.6em 1em; margin-bottom: 1em; font-size: 9pt;
+    }
+    .warning { color: #c0392b; }
+    .staff-review { color: #e67e22; font-style: italic; }
+    .label-recommended  { color: #27ae60; font-weight: bold; }
+    .label-borderline   { color: #e67e22; }
+    .label-too-shallow  { color: #c0392b; }
+    .label-over        { color: #8e44ad; }
+    .label-staff       { color: #e67e22; font-style: italic; }
+    pre { font-size: 9pt; background: #f4f4f4; padding: 0.5em; }
+    ul.warn-list { margin: 0; padding-left: 1.4em; }
+    ul.warn-list li { color: #c0392b; }
+  </style>
+</head>
+<body>
+
+<h1>10x Sequencing Decision Tree — Cost Estimate</h1>
+
+{% if report.disclaimer %}
+<div class="disclaimer">
+  <strong>Disclaimer:</strong> {{ report.disclaimer }}
+</div>
+{% endif %}
+
+{% if report.input_summary %}
+<h2>Input Summary</h2>
+<pre>{{ report.input_summary }}</pre>
+{% endif %}
+
+{% if report.pool_summary %}
+<h2>Pool Summary</h2>
+{% for pool in report.pool_summary %}
+<h3>{{ pool.pool_id }}
+  &nbsp;—&nbsp; {{ pool.library_types | join(', ') }}
+  &nbsp;—&nbsp; {{ pool.total_requested_reads | thousands }} read pairs requested
+</h3>
+{% if pool.compatibility_warnings %}
+<p class="staff-review">&#9888; {{ pool.compatibility_warnings | join(' | ') }}</p>
+{% endif %}
+<table>
+  <thead>
+    <tr>
+      <th>Sample</th>
+      <th>Library Type</th>
+      <th style="text-align:right">Target Cells</th>
+      <th style="text-align:right">Req. Reads</th>
+      <th style="text-align:right">Pool Fraction</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for lib in pool.library_instances %}
+    <tr>
+      <td>{{ lib.sample_name }}</td>
+      <td>{{ lib.library_type }}</td>
+      <td style="text-align:right">{{ lib.target_cells | thousands }}</td>
+      <td style="text-align:right">{{ lib.required_reads | thousands }}</td>
+      <td style="text-align:right">{{ lib.pool_fraction | pct1 }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endfor %}
+{% endif %}
+
+{% if report.depth_calculations %}
+<h2>Depth Calculations</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Sample</th>
+      <th>Library</th>
+      <th style="text-align:right">Target Cells</th>
+      <th style="text-align:right">Reads/Cell</th>
+      <th style="text-align:right">Required Reads</th>
+      <th style="text-align:right">Pool Fraction</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for lib in report.depth_calculations %}
+    <tr>
+      <td>{{ lib.sample_name }}</td>
+      <td>{{ lib.library_type }}</td>
+      <td style="text-align:right">{{ lib.target_cells | thousands }}</td>
+      <td style="text-align:right">{{ lib.desired_reads_per_cell | thousands }}</td>
+      <td style="text-align:right">{{ lib.required_reads | thousands }}</td>
+      <td style="text-align:right">{{ lib.pool_fraction | pct1 }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+
+{% if report.sequencing_options %}
+<h2>Sequencing Options</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Pool</th>
+      <th>Option</th>
+      <th>Instrument</th>
+      <th style="text-align:right">Capacity</th>
+      <th style="text-align:right">Requested</th>
+      <th style="text-align:right">Coverage</th>
+      <th style="text-align:right">Cost</th>
+      <th>Label</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for r in report.sequencing_options %}
+    {% set label_class = {
+        "recommended":  "label-recommended",
+        "borderline":   "label-borderline",
+        "too_shallow":  "label-too-shallow",
+        "over_sequences": "label-over",
+        "staff_review": "label-staff"
+      }.get(r.label, "") %}
+    <tr>
+      <td>{{ r.pool_id }}</td>
+      <td>{{ r.sequencing_option.display_name }}</td>
+      <td>{{ r.sequencing_option.instrument }}</td>
+      <td style="text-align:right">{{ r.purchased_capacity | thousands }}</td>
+      <td style="text-align:right">{{ r.requested_reads | thousands }}</td>
+      <td style="text-align:right">
+        {{ r.coverage_factor | fmt2 }}x ({{ r.under_over_target_pct | signed_pct }})
+      </td>
+      <td style="text-align:right">
+        {% if r.cost is not none %}
+          ${{ r.cost }}
+        {% else %}
+          <span class="staff-review">staff review</span>
+        {% endif %}
+      </td>
+      <td class="{{ label_class }}">{{ r.label }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+
+{% if report.warnings %}
+<h2>Warnings</h2>
+<ul class="warn-list">
+  {% for w in report.warnings %}
+  <li>{{ w }}</li>
+  {% endfor %}
+</ul>
+{% endif %}
+
+</body>
+</html>

@@ -1,0 +1,11 @@
+service_key,display_name,flow,platform_options,sort_order,facility_id,notes
+tenx_single_cell,10x Single-Cell Sequencing,tenx,Illumina|Element AVITI,1,,Plan pooling depth and cost for 10x Genomics single-cell libraries (GEX/ATAC/VDJ/CSP).
+genomics_illumina,Genomics (Illumina Sequencing),unconfigured,,2,30,General Illumina sequencing services. Not yet configured in this tool; contact staff.
+genomics_ngs_support,Genomics (NGS Support),unconfigured,,3,13,NGS library and analysis support. Not yet configured; contact staff.
+genomics_large_projects,Genomics (Large Projects),unconfigured,,4,37,Large sequencing projects. Not yet configured; contact staff.
+genomics_full_sanger,Genomics (Full Service Sanger Sequencing),unconfigured,,5,2,Full-service Sanger sequencing. Not yet configured; contact staff.
+genomics_ready_sanger,Genomics (Ready To Load Sanger Sequencing),unconfigured,,6,7,Ready-to-load Sanger sequencing. Not yet configured; contact staff.
+genomics_fragment,Genomics (Fragment Analysis),unconfigured,,7,6,Fragment analysis. Not yet configured; contact staff.
+genomics_shared_equipment,Genomics (Shared Equipment Usage),unconfigured,,8,8,Shared equipment usage. Not yet configured; contact staff.
+genomics,Genomics,unconfigured,,9,302,General genomics services. Not yet configured; contact staff.
+trex,TREx,unconfigured,,10,44,Transcriptional Regulation & Expression facility. Not yet configured; contact staff.

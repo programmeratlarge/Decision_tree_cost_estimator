@@ -25,7 +25,7 @@ uv sync                                        # create .venv and install deps
 uv run python -m genomics_cost_estimator.web   # serve on http://127.0.0.1:8000
 ```
 
-Open http://127.0.0.1:8000 and follow the wizard: service → disclaimer → project →
+Open http://127.0.0.1:8000 and follow the wizard: disclaimer → service → project →
 samples → pooling → depth → options → report.
 
 > On a fresh machine, delete a stale `.venv` first (`rm -rf .venv && uv sync`); the venv

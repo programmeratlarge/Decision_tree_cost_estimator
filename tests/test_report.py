@@ -27,7 +27,9 @@ from genomics_cost_estimator.pricing import price_for_service, resolve_price
 from genomics_cost_estimator.report import (
     build_report,
     render_copyable_summary,
+    render_markdown,
     render_pdf_report,
+    render_report_html,
 )
 from tests.fixtures import three_sample_gex_atac as fx
 
@@ -74,6 +76,40 @@ class TestBuildReport:
         assert "internal" in report.input_summary
 
 
+class TestRenderMarkdown:
+    """DTCE-1: maintained Markdown (the disclaimer) must display as HTML, not raw markup."""
+
+    @pytest.mark.parametrize(
+        "source, expected_html",
+        [
+            ("# Title", "<h1>Title</h1>"),
+            ("## Section", "<h2>Section</h2>"),
+            ("Some **bold** words.", "<strong>bold</strong>"),
+            ("- first\n- second", "<li>first</li>"),
+        ],
+    )
+    def test_converts_each_markup_construct_to_html(self, source, expected_html):
+        assert expected_html in render_markdown(source)
+
+    def test_disclaimer_file_renders_with_no_raw_markup_left(self):
+        html = render_markdown(DISCLAIMER)
+        # The constructs actually used by data/disclaimer.md.
+        assert "<h1>Disclaimer</h1>" in html
+        assert "<h2>Important Notes</h2>" in html
+        assert "<strong>" in html and "<li>" in html
+        # The markup characters that DTCE-1 reported as leaking into the display.
+        assert "**" not in html
+        assert "## " not in html
+        assert "- Sequencing read depths" not in html
+
+    def test_result_is_marked_safe_so_jinja_autoescape_keeps_the_html(self):
+        # Jinja escapes plain strings; only __html__-bearing values survive as markup.
+        assert hasattr(render_markdown("**x**"), "__html__")
+
+    def test_empty_text_renders_empty(self):
+        assert render_markdown("") == ""
+
+
 class TestCopyableSummary:
     def test_contains_all_required_sections(self):
         # Acceptance test #12: input summary, pool summary, depth, options, warnings, disclaimer.
@@ -112,6 +148,17 @@ class TestExcelExport:
         ws = wb["PoolSummary"]
         totals = [row[2] for row in ws.iter_rows(min_row=2, values_only=True)]
         assert 690_000_000 in totals
+
+
+class TestReportHtml:
+    def test_disclaimer_markdown_is_rendered_in_the_printable_report(self):
+        # The PDF itself only renders where GTK3 exists, so assert on the source HTML.
+        report, _ = _full_report()
+        html = render_report_html(report)
+        assert "<h1>Disclaimer</h1>" in html
+        assert "<strong>" in html and "<li>" in html
+        assert "**" not in html
+        assert "## " not in html
 
 
 class TestPdfExport:

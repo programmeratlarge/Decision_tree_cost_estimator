@@ -1,16 +1,14 @@
 {% extends "base.html" %}
 {% block content %}
-<h2 class="text-lg font-semibold text-slate-800 mb-4">Disclaimer</h2>
-
 {% if error %}
 <div class="rounded-md bg-red-50 border border-red-200 text-red-700 px-4 py-3 mb-4">{{ error }}</div>
 {% endif %}
 
-<div class="rounded-md bg-slate-50 border border-slate-200 p-5 text-slate-700 whitespace-pre-line leading-relaxed">
-{{ disclaimer }}
+<div class="markdown rounded-md bg-slate-50 border border-slate-200 p-5 text-slate-700 leading-relaxed">
+  {{ disclaimer | markdown }}
 </div>
 
-<form method="post" action="/tenx/disclaimer" class="mt-6">
+<form method="post" action="/disclaimer" class="mt-6">
   <label class="flex items-start gap-3 cursor-pointer">
     <input type="checkbox" name="accept" class="mt-1 accent-blue-600">
     <span class="text-slate-700">
@@ -18,8 +16,7 @@
       staff review or an official quote.
     </span>
   </label>
-  <div class="flex justify-between mt-8 pt-5 border-t border-slate-100">
-    <a href="/" class="bg-white border border-slate-300 text-slate-700 px-5 py-2.5 rounded-md">&larr; Back</a>
+  <div class="flex justify-end mt-8 pt-5 border-t border-slate-100">
     <button type="submit"
             class="bg-blue-600 hover:bg-blue-700 text-white font-medium px-5 py-2.5 rounded-md">
       Accept &amp; continue

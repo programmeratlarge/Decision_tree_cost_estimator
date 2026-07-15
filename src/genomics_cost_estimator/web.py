@@ -28,19 +28,22 @@ from .options import (
 )
 from .pooling import assign_pools, calculate_pool_fractions, expand_samples_to_libraries
 from .pricing import price_for_service, resolve_price
-from .report import build_report, render_copyable_summary, render_pdf_report
+from .report import build_report, render_copyable_summary, render_markdown, render_pdf_report
 from .services import get_service, is_configured, list_services
 
 XLSX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 DATA: DataTables = load_all()
 templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
+# Maintained Markdown (the disclaimer) is authored in data/ and displayed as HTML.
+templates.env.filters["markdown"] = render_markdown
 
-# Ordered wizard steps for the pill/breadcrumb header. Step 1 is the service picker;
-# the rest belong to the live 10x flow.
+# Ordered wizard steps for the pill/breadcrumb header. The disclaimer applies to every
+# service, so it gates the whole app ahead of the service picker; the rest of the steps
+# belong to the live 10x flow.
 STEPS: list[tuple[str, str]] = [
-    ("services", "Service"),
     ("disclaimer", "Disclaimer"),
+    ("services", "Service"),
     ("project", "Project"),
     ("samples", "Samples"),
     ("pooling", "Pooling"),
@@ -172,12 +175,39 @@ def _rule_for(assay_code: str, library_type: str):
     )
 
 
-# --- step 1: service picker + router -------------------------------------------------
+# --- step 1: disclaimer (applies to every service, so it gates the whole app) ---------
 
 
 @app.get("/")
-def services_page(request: Request) -> Response:
+def disclaimer_get(request: Request) -> Response:
     sid, _ = _session(request)
+    return _render(request, sid, "disclaimer.html", "disclaimer", disclaimer=DATA.disclaimer)
+
+
+@app.post("/disclaimer")
+def disclaimer_post(request: Request, accept: str = Form(default="")) -> Response:
+    sid, state = _session(request)
+    if not accept:
+        return _render(
+            request,
+            sid,
+            "disclaimer.html",
+            "disclaimer",
+            disclaimer=DATA.disclaimer,
+            error="You must acknowledge the disclaimer to continue.",
+        )
+    state.disclaimer_accepted = True
+    return _redirect("/services", sid)
+
+
+# --- step 2: service picker + router -------------------------------------------------
+
+
+@app.get("/services")
+def services_page(request: Request) -> Response:
+    sid, state = _session(request)
+    if not state.disclaimer_accepted:
+        return _redirect("/", sid)
     return _render(
         request, sid, "services.html", "services", services=list_services(DATA.services)
     )
@@ -186,13 +216,15 @@ def services_page(request: Request) -> Response:
 @app.post("/select")
 def select_service(request: Request, service_key: str = Form(...)) -> Response:
     sid, state = _session(request)
+    if not state.disclaimer_accepted:
+        return _redirect("/", sid)
     entry = get_service(DATA.services, service_key)
     if entry is None:
-        return _redirect("/", sid)
+        return _redirect("/services", sid)
     if not is_configured(entry):
         return _render(request, sid, "not_configured.html", "services", service=entry)
     state.service_key = service_key
-    return _redirect("/tenx/disclaimer", sid)
+    return _redirect("/tenx/project", sid)
 
 
 # --- 10x flow: guards ----------------------------------------------------------------
@@ -206,37 +238,11 @@ def _tenx_entered(state: WizardState) -> bool:
 # --- 10x flow: steps -----------------------------------------------------------------
 
 
-@app.get("/tenx/disclaimer")
-def disclaimer_get(request: Request) -> Response:
-    sid, state = _session(request)
-    if not _tenx_entered(state):
-        return _redirect("/", sid)
-    return _render(request, sid, "tenx/disclaimer.html", "disclaimer", disclaimer=DATA.disclaimer)
-
-
-@app.post("/tenx/disclaimer")
-def disclaimer_post(request: Request, accept: str = Form(default="")) -> Response:
-    sid, state = _session(request)
-    if not _tenx_entered(state):
-        return _redirect("/", sid)
-    if not accept:
-        return _render(
-            request,
-            sid,
-            "tenx/disclaimer.html",
-            "disclaimer",
-            disclaimer=DATA.disclaimer,
-            error="You must acknowledge the disclaimer to continue.",
-        )
-    state.disclaimer_accepted = True
-    return _redirect("/tenx/project", sid)
-
-
 @app.get("/tenx/project")
 def project_get(request: Request) -> Response:
     sid, state = _session(request)
-    if not state.disclaimer_accepted:
-        return _redirect("/tenx/disclaimer", sid)
+    if not _tenx_entered(state):
+        return _redirect("/services", sid)
     return _render(request, sid, "tenx/project.html", "project", project=state.project)
 
 
@@ -249,8 +255,8 @@ def project_post(
     is_prepared: str = Form(default=""),
 ) -> Response:
     sid, state = _session(request)
-    if not state.disclaimer_accepted:
-        return _redirect("/tenx/disclaimer", sid)
+    if not _tenx_entered(state):
+        return _redirect("/services", sid)
     if pricing_category not in ("internal", "external"):
         return _render(
             request,

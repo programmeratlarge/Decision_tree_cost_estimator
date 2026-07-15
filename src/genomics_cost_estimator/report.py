@@ -9,10 +9,22 @@ from __future__ import annotations
 from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader
+from markdown import markdown
+from markupsafe import Markup
 
 from .models import OptionResult, Pool, Project, Report
 
 _TEMPLATES_DIR = Path(__file__).parent / "templates"
+
+
+def render_markdown(text: str) -> Markup:
+    """Render maintained Markdown (e.g. ``data/disclaimer.md``) as display HTML.
+
+    Reports keep the Markdown source verbatim so the plain-text and Excel exports stay
+    readable; only the HTML surfaces convert it. The source files are maintainer-authored
+    and ship with the app, so the result is marked safe — never pass user input here.
+    """
+    return Markup(markdown(text))
 
 
 def _jinja_env() -> Environment:
@@ -21,6 +33,7 @@ def _jinja_env() -> Environment:
     env.filters["signed_pct"] = lambda n: f"{float(n):+.1f}%" if n is not None else ""
     env.filters["pct1"] = lambda n: f"{float(n) * 100:.1f}%" if n is not None else ""
     env.filters["fmt2"] = lambda n: f"{float(n):.2f}" if n is not None else ""
+    env.filters["markdown"] = render_markdown
     return env
 
 
@@ -119,11 +132,15 @@ def render_copyable_summary(report: Report) -> str:
     return "\n".join(sections)
 
 
+def render_report_html(report: Report) -> str:
+    """Render the printable report document. Split out from :func:`render_pdf_report`
+    so the template stays testable where GTK3 (and therefore WeasyPrint) is absent."""
+    return _jinja_env().get_template("report.html").render(report=report)
+
+
 def render_pdf_report(report: Report) -> bytes:
     # Lazy import: WeasyPrint initializes GTK/Pango on first use and is unavailable
     # on Windows without GTK3 (works in Docker).
     from weasyprint import HTML  # noqa: PLC0415
 
-    template = _jinja_env().get_template("report.html")
-    html_content = template.render(report=report)
-    return HTML(string=html_content).write_pdf()
+    return HTML(string=render_report_html(report)).write_pdf()

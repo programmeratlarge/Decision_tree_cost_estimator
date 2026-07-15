@@ -101,10 +101,7 @@
   <div class="border-t-2 border-slate-300 pt-4">
     <div class="flex items-start gap-3">
       <span class="text-2xl">&#9873;</span>
-      <div>
-        <h3 class="font-semibold text-slate-800 mb-1">Disclaimer</h3>
-        <div class="text-sm text-slate-600 whitespace-pre-line">{{ report.disclaimer }}</div>
-      </div>
+      <div class="markdown text-sm text-slate-600">{{ report.disclaimer | markdown }}</div>
     </div>
   </div>
 </section>

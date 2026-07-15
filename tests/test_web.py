@@ -19,12 +19,18 @@ def client() -> TestClient:
     return TestClient(app)
 
 
+def _accept_disclaimer(client: TestClient) -> None:
+    client.post("/disclaimer", data={"accept": "on"})
+
+
 def _select_tenx(client: TestClient) -> None:
     client.post("/select", data={"service_key": "tenx_single_cell"})
 
 
-def _accept_disclaimer(client: TestClient) -> None:
-    client.post("/tenx/disclaimer", data={"accept": "on"})
+def _enter_tenx(client: TestClient) -> None:
+    """Clear the two app-level gates that precede the 10x flow: disclaimer, then service."""
+    _accept_disclaimer(client)
+    _select_tenx(client)
 
 
 def _set_project(client: TestClient, pricing_category: str = "internal") -> None:
@@ -50,9 +56,60 @@ def _set_three_sample_gex_atac(client: TestClient) -> None:
     )
 
 
+class TestDisclaimerIsFirstStep:
+    """DTCE-1: the disclaimer is the first tab, ahead of the service picker."""
+
+    def test_root_serves_the_disclaimer(self, client: TestClient):
+        resp = client.get("/")
+        assert resp.status_code == 200
+        assert "planning purposes only" in resp.text.lower()
+
+    def test_disclaimer_pill_precedes_service_pill(self, client: TestClient):
+        text = client.get("/").text
+        assert text.index("Disclaimer") < text.index("Service")
+
+    def test_services_page_bounces_back_until_accepted(self, client: TestClient):
+        resp = client.get("/services")
+        assert resp.status_code == 200
+        assert "planning purposes only" in resp.text.lower()
+
+    def test_selecting_a_service_is_blocked_until_accepted(self, client: TestClient):
+        resp = client.post("/select", data={"service_key": "tenx_single_cell"})
+        assert resp.status_code == 200
+        assert "planning purposes only" in resp.text.lower()
+
+    def test_not_ticking_the_box_shows_an_error_and_does_not_advance(self, client: TestClient):
+        resp = client.post("/disclaimer", data={})
+        assert resp.status_code == 200
+        assert "must acknowledge" in resp.text.lower()
+
+    def test_accepting_unlocks_the_service_picker(self, client: TestClient):
+        _accept_disclaimer(client)
+        resp = client.get("/services")
+        assert resp.status_code == 200
+        assert "10x Single-Cell" in resp.text
+
+
+class TestDisclaimerMarkdownRendering:
+    """DTCE-1: disclaimer.md is Markdown; the page must show formatted HTML, not raw markup."""
+
+    def test_markup_is_rendered_as_html(self, client: TestClient):
+        text = client.get("/").text
+        assert "<h1>Disclaimer</h1>" in text
+        assert "<h2>Important Notes</h2>" in text
+        assert "<strong>" in text
+        assert "<li>" in text
+
+    def test_raw_markup_is_not_displayed(self, client: TestClient):
+        text = client.get("/").text
+        assert "**" not in text
+        assert "## Important Notes" not in text
+
+
 class TestServicesPage:
     def test_lists_registry_services(self, client: TestClient):
-        resp = client.get("/")
+        _accept_disclaimer(client)
+        resp = client.get("/services")
         assert resp.status_code == 200
         assert "10x Single-Cell" in resp.text
         assert "TREx" in resp.text
@@ -60,36 +117,30 @@ class TestServicesPage:
 
 class TestServiceRouting:
     def test_unconfigured_service_routes_to_contact_staff(self, client: TestClient):
+        _accept_disclaimer(client)
         resp = client.post("/select", data={"service_key": "trex"})
         assert resp.status_code == 200
         assert "contact staff" in resp.text.lower()
 
     def test_tenx_service_enters_flow(self, client: TestClient):
-        resp = client.post("/select", data={"service_key": "tenx_single_cell"})
-        assert resp.status_code == 200
-        assert "disclaimer" in resp.text.lower()
-
-
-class TestDisclaimerGate:
-    def test_project_step_redirects_back_when_disclaimer_not_accepted(self, client: TestClient):
-        _select_tenx(client)
-        resp = client.get("/tenx/project")
-        # Not accepted yet -> bounced back to the disclaimer step.
-        assert resp.status_code == 200
-        assert "disclaimer" in resp.text.lower()
-
-    def test_accepting_disclaimer_unlocks_project_step(self, client: TestClient):
-        _select_tenx(client)
         _accept_disclaimer(client)
-        resp = client.get("/tenx/project")
+        resp = client.post("/select", data={"service_key": "tenx_single_cell"})
         assert resp.status_code == 200
         assert "pricing" in resp.text.lower()
 
 
+class TestTenxFlowGuard:
+    def test_project_step_bounces_to_services_when_no_service_selected(self, client: TestClient):
+        _accept_disclaimer(client)
+        resp = client.get("/tenx/project")
+        # Disclaimer done but no service chosen yet -> bounced to the service picker.
+        assert resp.status_code == 200
+        assert "10x Single-Cell" in resp.text
+
+
 class TestPricingCategoryRequired:
     def test_missing_pricing_category_blocks_advance(self, client: TestClient):
-        _select_tenx(client)
-        _accept_disclaimer(client)
+        _enter_tenx(client)
         resp = client.post(
             "/tenx/project",
             data={"project_name": "Demo", "pi_contact": ""},
@@ -100,8 +151,7 @@ class TestPricingCategoryRequired:
 
 class TestFullFlowToReport:
     def test_drives_inputs_to_report(self, client: TestClient):
-        _select_tenx(client)
-        _accept_disclaimer(client)
+        _enter_tenx(client)
         _set_project(client)
         _set_three_sample_gex_atac(client)
         client.post("/tenx/depth", data={"reads_GEX": "30000", "reads_ATAC": "30000"})
@@ -117,8 +167,7 @@ class TestFullFlowToReport:
         assert "planning purposes only" in text.lower()
 
     def test_pooling_step_separates_gex_and_atac(self, client: TestClient):
-        _select_tenx(client)
-        _accept_disclaimer(client)
+        _enter_tenx(client)
         _set_project(client)
         _set_three_sample_gex_atac(client)
         resp = client.get("/tenx/pooling")
@@ -130,8 +179,7 @@ class TestFullFlowToReport:
 class TestDepthRecomputesWithoutReentry:
     def test_changing_depth_updates_requested_reads(self, client: TestClient):
         """Acceptance test #5: adjust depth, options recompute, samples not re-entered."""
-        _select_tenx(client)
-        _accept_disclaimer(client)
+        _enter_tenx(client)
         _set_project(client)
         _set_three_sample_gex_atac(client)
 
@@ -147,8 +195,7 @@ class TestDepthRecomputesWithoutReentry:
 
 
 def _drive_to_report(client: TestClient) -> None:
-    _select_tenx(client)
-    _accept_disclaimer(client)
+    _enter_tenx(client)
     _set_project(client)
     _set_three_sample_gex_atac(client)
     client.post("/tenx/depth", data={"reads_GEX": "30000", "reads_ATAC": "30000"})

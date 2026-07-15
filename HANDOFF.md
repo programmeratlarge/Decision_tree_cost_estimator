@@ -24,7 +24,7 @@ uv sync
 
 # 2. Run the tests
 uv run pytest -q
-#    Expected: 147 passed, 1 skipped
+#    Expected: 159 passed, 1 skipped
 #    (the skip is the WeasyPrint PDF test — needs GTK3, absent on Windows, present in Docker)
 
 # 3. Run the app locally
@@ -71,7 +71,7 @@ src/genomics_cost_estimator/
                   render_pdf_report (WeasyPrint)
   web.py          FastAPI app + routes (thin; delegates to the pure functions above)
   templates/      base.html, disclaimer.html, services.html, not_configured.html,
-                  tenx/{project,samples,pooling,depth,options,report,_labels}.html,
+                  tenx/{samples,pooling,depth,options,report,_labels}.html,
                   partials/sample_row.html
 data/             services.csv, lims_services.csv, sequencing_options.csv,
                   assay_library_rules.csv, pooling_compatibility.csv, ui_help_text.csv,
@@ -87,11 +87,13 @@ docker/           Dockerfile (python:3.12-slim + GTK3 + uv sync), docker-compose
   `data/disclaimer.md` is Markdown and is rendered to HTML via the `markdown` Jinja filter
   (`report.render_markdown`); the Markdown source is kept verbatim in `Report.disclaimer`
   so the plain-text and Excel exports stay readable.
-- **Multi-service second page** (`services.html`) is populated from `data/services.csv`.
-  Selecting the 10x service enters the flow; the other services render
-  `not_configured.html` ("contact staff").
+- **Service & project on one tab** (`/services`, `services.html`): the `data/services.csv`
+  registry list on the left, project context on the right (project name → PI/lab/contact →
+  pricing category → prepared-libraries checkbox). One `POST /select` records both.
+  Choosing an unconfigured service renders `not_configured.html` ("contact staff") *before*
+  project validation, so a dead-end path never nags for a pricing category.
 - **Linear 10x wizard**, one page per step, with a pill/breadcrumb header:
-  `disclaimer → service → project → samples → pooling → depth → options → report`.
+  `disclaimer → service & project → samples → pooling → depth → options → report`.
   Backward navigation (options ↔ depth) recomputes without re-entering samples.
 - **State is a process-local, in-memory dict keyed by a `sid` cookie** (`_SESSIONS` in
   `web.py`). Nothing is written to disk; state is discarded when the process exits

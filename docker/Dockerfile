@@ -40,11 +40,11 @@ ENV UV_SYSTEM_PYTHON=1 \
 RUN uv sync --frozen --no-dev
 
 # ── Runtime configuration ──────────────────────────────────────────────────
-EXPOSE 8000
+EXPOSE 7863
 
 # DATA_DIR can be overridden at runtime to mount external config files.
 ENV DATA_DIR=/app/data \
     HOST=0.0.0.0 \
-    PORT=8000
+    PORT=7863
 
 CMD ["uv", "run", "python", "-m", "genomics_cost_estimator.web"]

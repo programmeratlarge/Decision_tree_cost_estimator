@@ -22,11 +22,14 @@ This project uses [`uv`](https://docs.astral.sh/uv/) exclusively.
 
 ```bash
 uv sync                                        # create .venv and install deps
-uv run python -m genomics_cost_estimator.web   # serve on http://127.0.0.1:8000
+uv run python -m genomics_cost_estimator.web   # serve on http://127.0.0.1:7863
 ```
 
-Open http://127.0.0.1:8000 and follow the wizard: disclaimer → service → project →
+Open http://127.0.0.1:7863 and follow the wizard: disclaimer → service → project →
 samples → pooling → depth → options → report.
+
+On Windows, `scripts/start-app.ps1` and `scripts/stop-app.ps1` launch and stop the
+server in the background on port 7863.
 
 > On a fresh machine, delete a stale `.venv` first (`rm -rf .venv && uv sync`); the venv
 > bakes in absolute paths and does not transfer. The "failed to hardlink" warning on Box
@@ -38,7 +41,7 @@ samples → pooling → depth → options → report.
 uv run pytest -q
 ```
 
-Expected: **132 passed, 1 skipped**. The skipped test is the WeasyPrint PDF renderer, which
+Expected: **147 passed, 1 skipped**. The skipped test is the WeasyPrint PDF renderer, which
 needs GTK3 (absent on Windows dev boxes, present in Docker).
 
 ## Docker
@@ -47,12 +50,12 @@ The container installs GTK3 so PDF export works.
 
 ```bash
 docker build -f docker/Dockerfile -t genomics-cost-estimator .
-docker run -p 8000:8000 genomics-cost-estimator
+docker run -p 7863:7863 genomics-cost-estimator
 # or:
 docker compose -f docker/docker-compose.yml up --build
 ```
 
-Then open http://localhost:8000. The container sets `HOST=0.0.0.0` so the published port is
+Then open http://localhost:7863. The container sets `HOST=0.0.0.0` so the published port is
 reachable. Mount external data with `-e DATA_DIR=/data -v /path/to/data:/data:ro`.
 
 ## Configuration
@@ -62,7 +65,7 @@ All settings are optional environment variables (see `src/genomics_cost_estimato
 | Variable | Default | Purpose |
 |----------|---------|---------|
 | `DATA_DIR` | `<repo>/data` | Location of the CSV/markdown config files |
-| `HOST` / `PORT` | `127.0.0.1` / `8000` | Uvicorn bind address (Docker overrides HOST) |
+| `HOST` / `PORT` | `127.0.0.1` / `7863` | Uvicorn bind address (Docker overrides HOST) |
 | `SHARED_LANE_INCREMENT` | `50000000` | Read pairs per shared-lane increment |
 | `OVER_SEQUENCES_MIN` | `1.5` | Coverage factor at/above which an option over-sequences |
 | `BORDERLINE_MIN` | `0.9` | Coverage factor floor for "borderline" vs "too shallow" |

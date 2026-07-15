@@ -24,18 +24,18 @@ uv sync
 
 # 2. Run the tests
 uv run pytest -q
-#    Expected: 132 passed, 1 skipped
+#    Expected: 147 passed, 1 skipped
 #    (the skip is the WeasyPrint PDF test — needs GTK3, absent on Windows, present in Docker)
 
 # 3. Run the app locally
 uv run python -m genomics_cost_estimator.web
-#    Open http://127.0.0.1:8000
-#    "address already in use" (Windows error 10048) => an old uvicorn holds port 8000:
-#      netstat -ano | findstr :8000   -> note PID -> taskkill /PID <pid> /F
+#    Open http://127.0.0.1:7863   (Windows: scripts/start-app.ps1 / scripts/stop-app.ps1)
+#    "address already in use" (Windows error 10048) => an old uvicorn holds port 7863:
+#      netstat -ano | findstr :7863   -> note PID -> taskkill /PID <pid> /F
 
 # 4. OR run via Docker (PDF export works in-container)
 docker build -f docker/Dockerfile -t genomics-cost-estimator .
-docker run -p 8000:8000 genomics-cost-estimator
+docker run -p 7863:7863 genomics-cost-estimator
 #    or: docker compose -f docker/docker-compose.yml up --build
 ```
 
@@ -147,7 +147,7 @@ update without re-entering samples) is also proven through the UI in `test_web.p
 |----------|---------|---------|
 | `DATA_DIR` | `<repo>/data` | Path to config files (override to mount external data in Docker) |
 | `HOST` | `127.0.0.1` | Uvicorn bind address. **Docker sets `0.0.0.0`** so the port is reachable. |
-| `PORT` | `8000` | Uvicorn port |
+| `PORT` | `7863` | Uvicorn port |
 | `SHARED_LANE_INCREMENT` | `50000000` | Read pairs per shared-lane increment |
 | `OVER_SEQUENCES_MIN` | `1.5` | Coverage factor at/above which an option over-sequences |
 | `BORDERLINE_MIN` | `0.9` | Coverage floor for "borderline" vs "too shallow" |

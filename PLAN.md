@@ -2,7 +2,7 @@
 
 ## Progress log (as of Steps 0–8 complete)
 
-**Status: ALL STEPS (0–12) DONE and green. `147 passed, 1 skipped` (PDF skips on Windows w/o GTK3).**
+**Status: ALL STEPS (0–12) DONE and green. `159 passed, 1 skipped` (PDF skips on Windows w/o GTK3).**
 All 12 spec §24 acceptance tests pass at the unit level. Docker image builds and serves;
 PDF export verified working inside the container (real %PDF via WeasyPrint/GTK3).
 

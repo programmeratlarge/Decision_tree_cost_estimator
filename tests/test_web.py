@@ -23,25 +23,22 @@ def _accept_disclaimer(client: TestClient) -> None:
     client.post("/disclaimer", data={"accept": "on"})
 
 
-def _select_tenx(client: TestClient) -> None:
-    client.post("/select", data={"service_key": "tenx_single_cell"})
+def _select_tenx(client: TestClient, **overrides: str) -> None:
+    """Submit the combined Service & Project form (DTCE-2) for the live 10x service."""
+    data = {
+        "service_key": "tenx_single_cell",
+        "project_name": "Demo",
+        "pricing_category": "internal",
+        "pi_contact": "pi@example.edu",
+    }
+    data.update(overrides)
+    client.post("/select", data=data)
 
 
 def _enter_tenx(client: TestClient) -> None:
-    """Clear the two app-level gates that precede the 10x flow: disclaimer, then service."""
+    """Clear the gates preceding the 10x flow: disclaimer, then service + project context."""
     _accept_disclaimer(client)
     _select_tenx(client)
-
-
-def _set_project(client: TestClient, pricing_category: str = "internal") -> None:
-    client.post(
-        "/tenx/project",
-        data={
-            "project_name": "Demo",
-            "pricing_category": pricing_category,
-            "pi_contact": "pi@example.edu",
-        },
-    )
 
 
 def _set_three_sample_gex_atac(client: TestClient) -> None:
@@ -115,6 +112,71 @@ class TestServicesPage:
         assert "TREx" in resp.text
 
 
+class TestCombinedServiceAndProjectTab:
+    """DTCE-2: services and project context share tab 2 (services left, project right)."""
+
+    def test_page_carries_both_the_services_and_the_project_fields(self, client: TestClient):
+        _accept_disclaimer(client)
+        text = client.get("/services").text
+        assert "10x Single-Cell" in text  # service list
+        for field in ('name="project_name"', 'name="pi_contact"', 'name="pricing_category"'):
+            assert field in text
+
+    def test_project_fields_appear_in_the_order_the_ticket_specifies(self, client: TestClient):
+        _accept_disclaimer(client)
+        text = client.get("/services").text
+        assert (
+            text.index('name="project_name"')
+            < text.index('name="pi_contact"')
+            < text.index('name="pricing_category"')
+        )
+
+    def test_prepared_libraries_field_is_kept_after_the_three(self, client: TestClient):
+        _accept_disclaimer(client)
+        text = client.get("/services").text
+        assert 'name="is_prepared"' in text
+        assert text.index('name="pricing_category"') < text.index('name="is_prepared"')
+
+    @pytest.mark.parametrize(
+        "submitted, expected_status",
+        [({"is_prepared": "on"}, "Prepared"), ({}, "Planning")],
+    )
+    def test_prepared_checkbox_still_drives_the_reported_library_status(
+        self, client: TestClient, submitted: dict, expected_status: str
+    ):
+        # The field survives the merge only if it still reaches Project.is_prepared.
+        _accept_disclaimer(client)
+        _select_tenx(client, **submitted)
+        _set_three_sample_gex_atac(client)
+        assert f"Library status: {expected_status}" in client.get("/tenx/report").text
+
+    def test_pill_is_labelled_service_and_project(self, client: TestClient):
+        _accept_disclaimer(client)
+        text = client.get("/services").text
+        assert "Service &amp; Project" in text
+        # The separate Project pill is gone.
+        assert not re.search(r">\s*Project\s*<", text)
+
+    def test_one_submit_records_both_service_and_project(self, client: TestClient):
+        _enter_tenx(client)
+        # Landing on samples proves both the service gate and the project gate were satisfied.
+        resp = client.get("/tenx/samples")
+        assert resp.status_code == 200
+        assert "target cells" in resp.text.lower()
+
+    def test_project_values_reach_the_report(self, client: TestClient):
+        _accept_disclaimer(client)
+        _select_tenx(client, project_name="Kidney Atlas", pi_contact="lee@cornell.edu")
+        _set_three_sample_gex_atac(client)
+        text = client.get("/tenx/report").text
+        assert "Kidney Atlas" in text
+        assert "lee@cornell.edu" in text
+
+    def test_old_project_route_is_gone(self, client: TestClient):
+        _enter_tenx(client)
+        assert client.get("/tenx/project").status_code == 404
+
+
 class TestServiceRouting:
     def test_unconfigured_service_routes_to_contact_staff(self, client: TestClient):
         _accept_disclaimer(client)
@@ -122,37 +184,66 @@ class TestServiceRouting:
         assert resp.status_code == 200
         assert "contact staff" in resp.text.lower()
 
+    def test_unconfigured_service_skips_project_validation(self, client: TestClient):
+        """An unconfigured service is a dead end, so don't nag for a pricing category."""
+        _accept_disclaimer(client)
+        resp = client.post("/select", data={"service_key": "trex", "pricing_category": ""})
+        assert resp.status_code == 200
+        assert "contact staff" in resp.text.lower()
+        assert "pricing category is required" not in resp.text.lower()
+
     def test_tenx_service_enters_flow(self, client: TestClient):
         _accept_disclaimer(client)
-        resp = client.post("/select", data={"service_key": "tenx_single_cell"})
+        _select_tenx(client)
+        resp = client.get("/tenx/samples")
         assert resp.status_code == 200
-        assert "pricing" in resp.text.lower()
+        assert "target cells" in resp.text.lower()
 
 
 class TestTenxFlowGuard:
-    def test_project_step_bounces_to_services_when_no_service_selected(self, client: TestClient):
+    def test_samples_step_bounces_to_services_when_nothing_selected(self, client: TestClient):
         _accept_disclaimer(client)
-        resp = client.get("/tenx/project")
-        # Disclaimer done but no service chosen yet -> bounced to the service picker.
+        resp = client.get("/tenx/samples")
+        # Disclaimer done but no service/project yet -> bounced to the combined tab.
         assert resp.status_code == 200
         assert "10x Single-Cell" in resp.text
 
 
 class TestPricingCategoryRequired:
     def test_missing_pricing_category_blocks_advance(self, client: TestClient):
-        _enter_tenx(client)
+        _accept_disclaimer(client)
         resp = client.post(
-            "/tenx/project",
-            data={"project_name": "Demo", "pi_contact": ""},
+            "/select", data={"service_key": "tenx_single_cell", "project_name": "Demo"}
         )
         assert resp.status_code == 200
         assert "pricing category" in resp.text.lower()
+
+    def test_error_rerender_keeps_the_service_and_project_entries(self, client: TestClient):
+        _accept_disclaimer(client)
+        resp = client.post(
+            "/select",
+            data={
+                "service_key": "tenx_single_cell",
+                "project_name": "Kidney Atlas",
+                "pi_contact": "lee@cornell.edu",
+            },
+        )
+        # Typed project values survive the failed submit (tenx_single_cell is the only
+        # configured service and renders first, so its radio state proves nothing here).
+        assert "Kidney Atlas" in resp.text
+        assert "lee@cornell.edu" in resp.text
+
+    def test_blocked_submit_does_not_record_a_project(self, client: TestClient):
+        _accept_disclaimer(client)
+        client.post("/select", data={"service_key": "tenx_single_cell", "project_name": "Demo"})
+        resp = client.get("/tenx/samples")
+        # Still bounced back: the invalid submit must not have entered the flow.
+        assert "10x Single-Cell" in resp.text
 
 
 class TestFullFlowToReport:
     def test_drives_inputs_to_report(self, client: TestClient):
         _enter_tenx(client)
-        _set_project(client)
         _set_three_sample_gex_atac(client)
         client.post("/tenx/depth", data={"reads_GEX": "30000", "reads_ATAC": "30000"})
 
@@ -168,7 +259,6 @@ class TestFullFlowToReport:
 
     def test_pooling_step_separates_gex_and_atac(self, client: TestClient):
         _enter_tenx(client)
-        _set_project(client)
         _set_three_sample_gex_atac(client)
         resp = client.get("/tenx/pooling")
         assert resp.status_code == 200
@@ -180,7 +270,6 @@ class TestDepthRecomputesWithoutReentry:
     def test_changing_depth_updates_requested_reads(self, client: TestClient):
         """Acceptance test #5: adjust depth, options recompute, samples not re-entered."""
         _enter_tenx(client)
-        _set_project(client)
         _set_three_sample_gex_atac(client)
 
         client.post("/tenx/depth", data={"reads_GEX": "25000", "reads_ATAC": "25000"})
@@ -196,7 +285,6 @@ class TestDepthRecomputesWithoutReentry:
 
 def _drive_to_report(client: TestClient) -> None:
     _enter_tenx(client)
-    _set_project(client)
     _set_three_sample_gex_atac(client)
     client.post("/tenx/depth", data={"reads_GEX": "30000", "reads_ATAC": "30000"})
 

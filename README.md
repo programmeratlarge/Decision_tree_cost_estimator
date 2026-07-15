@@ -25,7 +25,7 @@ uv sync                                        # create .venv and install deps
 uv run python -m genomics_cost_estimator.web   # serve on http://127.0.0.1:7863
 ```
 
-Open http://127.0.0.1:7863 and follow the wizard: disclaimer → service → project →
+Open http://127.0.0.1:7863 and follow the wizard: disclaimer → service & project →
 samples → pooling → depth → options → report.
 
 On Windows, `scripts/start-app.ps1` and `scripts/stop-app.ps1` launch and stop the
@@ -41,7 +41,7 @@ server in the background on port 7863.
 uv run pytest -q
 ```
 
-Expected: **147 passed, 1 skipped**. The skipped test is the WeasyPrint PDF renderer, which
+Expected: **159 passed, 1 skipped**. The skipped test is the WeasyPrint PDF renderer, which
 needs GTK3 (absent on Windows dev boxes, present in Docker).
 
 ## Docker

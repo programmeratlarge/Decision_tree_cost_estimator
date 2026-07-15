@@ -39,12 +39,11 @@ templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
 templates.env.filters["markdown"] = render_markdown
 
 # Ordered wizard steps for the pill/breadcrumb header. The disclaimer applies to every
-# service, so it gates the whole app ahead of the service picker; the rest of the steps
-# belong to the live 10x flow.
+# service, so it gates the whole app ahead of the service picker; the service picker and
+# the project context share one tab; the rest of the steps belong to the live 10x flow.
 STEPS: list[tuple[str, str]] = [
     ("disclaimer", "Disclaimer"),
-    ("services", "Service"),
-    ("project", "Project"),
+    ("services", "Service & Project"),
     ("samples", "Samples"),
     ("pooling", "Pooling"),
     ("depth", "Depth"),
@@ -200,7 +199,30 @@ def disclaimer_post(request: Request, accept: str = Form(default="")) -> Respons
     return _redirect("/services", sid)
 
 
-# --- step 2: service picker + router -------------------------------------------------
+# --- step 2: service picker + project context (one tab) + router ---------------------
+
+
+def _combined_tab_context(
+    selected_service_key: str = "",
+    project_name: str = "",
+    pi_contact: str = "",
+    pricing_category: str = "",
+    is_prepared: bool = False,
+) -> dict[str, object]:
+    """Template context for the combined Service & Project tab.
+
+    Values are passed as raw form fields rather than a ``Project`` so a submit that
+    fails validation can be re-rendered exactly as the user typed it (a half-built
+    ``Project`` would have to invent a pricing category).
+    """
+    return {
+        "services": list_services(DATA.services),
+        "selected_service_key": selected_service_key,
+        "project_name": project_name,
+        "pi_contact": pi_contact,
+        "pricing_category": pricing_category,
+        "is_prepared": is_prepared,
+    }
 
 
 @app.get("/services")
@@ -208,64 +230,57 @@ def services_page(request: Request) -> Response:
     sid, state = _session(request)
     if not state.disclaimer_accepted:
         return _redirect("/", sid)
+    project = state.project
     return _render(
-        request, sid, "services.html", "services", services=list_services(DATA.services)
+        request,
+        sid,
+        "services.html",
+        "services",
+        **_combined_tab_context(
+            selected_service_key=state.service_key,
+            project_name=project.project_name if project else "",
+            pi_contact=project.pi_contact if project else "",
+            pricing_category=project.pricing_category if project else "",
+            is_prepared=project.is_prepared if project else False,
+        ),
     )
 
 
 @app.post("/select")
-def select_service(request: Request, service_key: str = Form(...)) -> Response:
-    sid, state = _session(request)
-    if not state.disclaimer_accepted:
-        return _redirect("/", sid)
-    entry = get_service(DATA.services, service_key)
-    if entry is None:
-        return _redirect("/services", sid)
-    if not is_configured(entry):
-        return _render(request, sid, "not_configured.html", "services", service=entry)
-    state.service_key = service_key
-    return _redirect("/tenx/project", sid)
-
-
-# --- 10x flow: guards ----------------------------------------------------------------
-
-
-def _tenx_entered(state: WizardState) -> bool:
-    entry = get_service(DATA.services, state.service_key)
-    return entry is not None and is_configured(entry)
-
-
-# --- 10x flow: steps -----------------------------------------------------------------
-
-
-@app.get("/tenx/project")
-def project_get(request: Request) -> Response:
-    sid, state = _session(request)
-    if not _tenx_entered(state):
-        return _redirect("/services", sid)
-    return _render(request, sid, "tenx/project.html", "project", project=state.project)
-
-
-@app.post("/tenx/project")
-def project_post(
+def select_service_and_project(
     request: Request,
+    service_key: str = Form(...),
     project_name: str = Form(default=""),
     pricing_category: str = Form(default=""),
     pi_contact: str = Form(default=""),
     is_prepared: str = Form(default=""),
 ) -> Response:
     sid, state = _session(request)
-    if not _tenx_entered(state):
+    if not state.disclaimer_accepted:
+        return _redirect("/", sid)
+    entry = get_service(DATA.services, service_key)
+    if entry is None:
         return _redirect("/services", sid)
+    # An unconfigured service is a dead end, so route there before asking for a pricing
+    # category the user would never spend.
+    if not is_configured(entry):
+        return _render(request, sid, "not_configured.html", "services", service=entry)
     if pricing_category not in ("internal", "external"):
         return _render(
             request,
             sid,
-            "tenx/project.html",
-            "project",
-            project=state.project,
+            "services.html",
+            "services",
+            **_combined_tab_context(
+                selected_service_key=service_key,
+                project_name=project_name,
+                pi_contact=pi_contact,
+                pricing_category=pricing_category,
+                is_prepared=bool(is_prepared),
+            ),
             error="Pricing category is required (internal or external).",
         )
+    state.service_key = service_key
     state.project = Project(
         project_name=project_name,
         pricing_category=pricing_category,
@@ -275,11 +290,14 @@ def project_post(
     return _redirect("/tenx/samples", sid)
 
 
+# --- 10x flow: steps -----------------------------------------------------------------
+
+
 @app.get("/tenx/samples")
 def samples_get(request: Request) -> Response:
     sid, state = _session(request)
     if state.project is None:
-        return _redirect("/tenx/project", sid)
+        return _redirect("/services", sid)
     assays = sorted({r.assay_code for r in DATA.assay_library_rules})
     library_types = sorted({r.library_type for r in DATA.assay_library_rules})
     return _render(
@@ -308,7 +326,7 @@ def samples_post(
 ) -> Response:
     sid, state = _session(request)
     if state.project is None:
-        return _redirect("/tenx/project", sid)
+        return _redirect("/services", sid)
 
     samples: list[Sample] = []
     errors: list[str] = []

@@ -24,7 +24,7 @@ uv sync
 
 # 2. Run the tests
 uv run pytest -q
-#    Expected: 166 passed, 1 skipped
+#    Expected: 172 passed, 1 skipped
 #    (the skip is the WeasyPrint PDF test — needs GTK3, absent on Windows, present in Docker)
 
 # 3. Run the app locally
@@ -53,7 +53,8 @@ src/genomics_cost_estimator/
   config.py       AppConfig: data paths + thresholds via env vars (get_config/reset_config)
   models.py       Pydantic v2 models. Value-range checks live in validation.py, NOT the
                   models, so bad input yields ValidationMessages instead of exceptions.
-  io.py           load_csv_or_xlsx, typed loaders, load_all()->DataTables,
+  io.py           load_csv_or_xlsx, typed loaders (incl. load_sample_types /
+                  load_single_cell_assays), load_all()->DataTables,
                   export_results_to_excel, DataConfigError
   services.py     Registry/router: list_services / get_service / is_configured
   validation.py   validate_project_inputs / validate_rules_tables / validate_library_depths
@@ -74,10 +75,10 @@ src/genomics_cost_estimator/
   web.py          FastAPI app + routes (thin; delegates to the pure functions above)
   templates/      base.html, disclaimer.html, services.html, not_configured.html,
                   tenx/{samples,pooling,depth,options,report,_labels}.html,
-                  partials/sample_row.html
+                  partials/{sample_row,assay_options}.html
 data/             services.csv, lims_services.csv, sequencing_options.csv,
-                  assay_library_rules.csv, pooling_compatibility.csv, ui_help_text.csv,
-                  disclaimer.md
+                  assay_library_rules.csv, sample_types.csv, single_cell_assays.csv,
+                  pooling_compatibility.csv, ui_help_text.csv, disclaimer.md
 tests/            test_*.py (unit) + test_web.py (integration) + fixtures/
 docker/           Dockerfile (python:3.12-slim + GTK3 + uv sync), docker-compose.yml
 ```
@@ -94,6 +95,14 @@ docker/           Dockerfile (python:3.12-slim + GTK3 + uv sync), docker-compose
   pricing category → prepared-libraries checkbox). One `POST /select` records both.
   Choosing an unconfigured service renders `not_configured.html` ("contact staff") *before*
   project validation, so a dead-end path never nags for a pricing category.
+- **Samples tab** (`/tenx/samples`) collects a **Single-Cell Sample type** and a
+  **Single-Cell Assay** (Michigan two-column dropdowns) instead of the old assay-code +
+  library-type checkboxes. The sample type filters the assay dropdown via HTMX
+  (`GET /tenx/samples/assays`, `partials/assay_options.html`) from `sample_types.csv`'s
+  `allowed_assays`. The chosen assay expands into its library types from
+  `assay_library_rules.csv` (keyed by assay key; e.g. `multiome` → GEX + ATAC → two pools),
+  so pooling/depth/options are unchanged downstream. `sample_types.depth_multiplier` scales
+  the depth-tab starting value (provisional; all 1.0 today).
 - **Linear 10x wizard**, one page per step, with a pill/breadcrumb header:
   `disclaimer → service & project → samples → pooling → depth → options → report`.
   Backward navigation (options ↔ depth) recomputes without re-entering samples.
@@ -139,7 +148,9 @@ update without re-entering samples) is also proven through the UI in `test_web.p
 |------|-----------------|-----|
 | `disclaimer.md` | Replace placeholder with approved language | Required before any release |
 | `lims_services.csv` | `display_flag` user-visible vs staff-only; STAT fee handling | Controls what users see |
-| `assay_library_rules.csv` | CG protocol numbers + default min/typical/deep reads/cell | Drives depth defaults |
+| `assay_library_rules.csv` | Per-assay library types, read structures, default min/typical/deep reads/cell (**provisional, DTCE-4** — authored from standard 10x values, not facility-sourced) | Drives pooling + depth defaults |
+| `sample_types.csv` | Which assays each sample type allows (`allowed_assays`) + `depth_multiplier` (**provisional, DTCE-4** — sample-type→assay validity is invented 10x biology; multipliers are all 1.0 pending real values) | Filters the assay dropdown + nudges depth |
+| `single_cell_assays.csv` | The assay display names/order shown on the Samples tab | Samples-tab dropdown |
 | `sequencing_options.csv` | Validate `read_capacity_pairs` vs delivered-run data; fill `timing` | Coverage math + turnaround |
 | — | Which non-Illumina platforms are valid per 10x library type | Option filtering |
 

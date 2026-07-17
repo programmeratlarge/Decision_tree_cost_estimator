@@ -42,11 +42,12 @@ def _enter_tenx(client: TestClient) -> None:
 
 
 def _set_three_sample_gex_atac(client: TestClient) -> None:
+    # Multiome expands to GEX + ATAC (DTCE-4); nuclei_suspension is a sample type that allows it.
     client.post(
         "/tenx/samples",
         data={
-            "assay_code": "CG000338",
-            "library_types": ["GEX", "ATAC"],
+            "sample_type": "nuclei_suspension",
+            "assay_code": "multiome",
             "sample_name": ["S1", "S2", "S3"],
             "target_cells": ["5000", "8000", "10000"],
         },
@@ -264,6 +265,80 @@ class TestFullFlowToReport:
         assert resp.status_code == 200
         # Two pools -> both library types named, but not co-pooled.
         assert "GEX" in resp.text and "ATAC" in resp.text
+
+
+class TestSampleTypeAndAssay:
+    """DTCE-4: Samples tab has a Sample-type dropdown + an assay dropdown it filters."""
+
+    def _open_samples(self, client: TestClient):
+        _enter_tenx(client)
+        return client.get("/tenx/samples")
+
+    def test_samples_tab_shows_both_dropdowns(self, client: TestClient):
+        text = self._open_samples(client).text
+        assert 'name="sample_type"' in text
+        assert 'name="assay_code"' in text
+        # All eight sample types are offered.
+        assert "Live cell suspension" in text and "FFPE block" in text
+        # Assay dropdown defaults to the first sample type's assays (live cell). Anchor on
+        # apostrophe-free names since Jinja escapes 3'scRNA -> 3&#39;scRNA.
+        assert "scRNA flex" in text and "Immune profiling" in text
+
+    def test_htmx_route_filters_assays_by_sample_type(self, client: TestClient):
+        _enter_tenx(client)
+        # FFPE block allows only scRNA flex.
+        ffpe = client.get("/tenx/samples/assays", params={"sample_type": "ffpe_block"}).text
+        assert "scRNA flex" in ffpe
+        assert "ATAC" not in ffpe and "Multiome" not in ffpe
+        # Nuclei allows ATAC + Multiome but not the 5' / immune assays.
+        nuclei = client.get("/tenx/samples/assays", params={"sample_type": "nuclei_suspension"}).text
+        assert "ATAC" in nuclei and "Multiome (ATAC + gene expression)" in nuclei
+        assert "Immune profiling" not in nuclei and "5&#39;scRNA" not in nuclei
+
+    def test_assay_not_allowed_for_sample_type_is_rejected(self, client: TestClient):
+        _enter_tenx(client)
+        resp = client.post(
+            "/tenx/samples",
+            data={
+                "sample_type": "ffpe_block",       # allows only scRNA flex
+                "assay_code": "multiome",          # not allowed here
+                "sample_name": ["S1"],
+                "target_cells": ["5000"],
+            },
+        )
+        assert resp.status_code == 200
+        assert "not available for sample type" in resp.text
+        # Rejected -> no samples recorded, so /tenx/pooling bounces back to the samples tab.
+        assert 'name="sample_type"' in client.get("/tenx/pooling").text
+
+    def test_single_library_assay_makes_one_pool(self, client: TestClient):
+        _enter_tenx(client)
+        client.post(
+            "/tenx/samples",
+            data={
+                "sample_type": "live_cell_suspension",
+                "assay_code": "3prime_scrna",  # -> GEX only
+                "sample_name": ["S1", "S2"],
+                "target_cells": ["5000", "8000"],
+            },
+        )
+        text = client.get("/tenx/pooling").text
+        assert "GEX" in text
+        assert "ATAC" not in text  # 3'scRNA is GEX-only
+
+    def test_multiome_expands_to_two_pools(self, client: TestClient):
+        _enter_tenx(client)
+        _set_three_sample_gex_atac(client)  # multiome -> GEX + ATAC
+        text = client.get("/tenx/pooling").text
+        assert "GEX" in text and "ATAC" in text
+
+    def test_sample_type_and_assay_reach_the_report(self, client: TestClient):
+        _enter_tenx(client)
+        _set_three_sample_gex_atac(client)
+        client.post("/tenx/depth", data={"reads_GEX": "30000", "reads_ATAC": "30000"})
+        text = client.get("/tenx/report").text
+        assert "Nuclei suspension" in text
+        assert "Multiome (ATAC + gene expression)" in text
 
 
 class TestSharedLaneOptionOnOptionsTab:

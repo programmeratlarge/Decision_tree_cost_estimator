@@ -1,0 +1,9 @@
+sample_type_key,display_name,sort_order,allowed_assays,depth_multiplier
+live_cell_suspension,Live cell suspension,1,3prime_scrna|3prime_scrna_ocm|scrna_flex|5prime_scrna|5prime_scrna_ocm|immune_profiling|immune_profiling_ocm,1.0
+nuclei_suspension,Nuclei suspension,2,3prime_scrna|3prime_scrna_ocm|atac|multiome,1.0
+fixed_frozen_tissue,Fixed / frozen tissue,3,scrna_flex|atac|multiome,1.0
+fresh_tissue,Fresh tissue,4,3prime_scrna|3prime_scrna_ocm|5prime_scrna|5prime_scrna_ocm|atac|multiome|immune_profiling|immune_profiling_ocm,1.0
+frozen_tissue,Frozen tissue,5,3prime_scrna|3prime_scrna_ocm|atac|multiome,1.0
+ffpe_block,FFPE block,6,scrna_flex,1.0
+ffpe_scroll,FFPE scroll,7,scrna_flex,1.0
+fixed_frozen_cells,Fixed / frozen cells,8,scrna_flex|3prime_scrna|3prime_scrna_ocm,1.0

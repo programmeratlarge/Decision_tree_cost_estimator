@@ -15,8 +15,11 @@ SAMPLES = [
     Sample(sample_name="Sample3", target_cells=10_000),
 ]
 
+# The Multiome assay expands to exactly GEX + ATAC libraries (DTCE-4), so it drives the
+# same two-pool GEX/ATAC regression under the new sample-type/assay taxonomy.
 LIBRARY_TYPES = ["GEX", "ATAC"]
-ASSAY_CODE = "PLACEHOLDER_MULTI"
+ASSAY_CODE = "multiome"
+SAMPLE_TYPE = "nuclei_suspension"  # a sample type whose allowed assays include multiome
 READS_PER_CELL: dict[str, int] = {"GEX": 30_000, "ATAC": 30_000}
 
 TOTAL_CELLS = 23_000                     # 5k + 8k + 10k

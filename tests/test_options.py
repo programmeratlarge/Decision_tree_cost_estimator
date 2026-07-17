@@ -52,7 +52,7 @@ def _result(capacity, cost=Decimal("1000")):
 
 class TestRequiredReadCycles:
     def test_gex_pool_needs_r1_plus_r2(self):
-        # PLACEHOLDER_MULTI GEX read structure 28x10x10x90 -> 28 + 90 = 118.
+        # GEX read structure 28x10x10x90 -> R1 + R2 = 28 + 90 = 118.
         assert required_read_cycles(_gex_pool()) == 118
 
     def test_none_when_unparseable(self):

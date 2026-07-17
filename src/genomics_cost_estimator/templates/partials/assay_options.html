@@ -1,0 +1,3 @@
+{% for assay in assays %}
+<option value="{{ assay.assay_key }}" {% if selected_assay == assay.assay_key %}selected{% endif %}>{{ assay.display_name }}</option>
+{% endfor %}

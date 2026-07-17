@@ -42,6 +42,8 @@ def render_input_summary(project: Project) -> str:
         f"Project: {project.project_name or '(unnamed)'}",
         f"Pricing category: {project.pricing_category or '(not set)'}",
         f"PI/contact: {project.pi_contact or '(none)'}",
+        f"Sample type: {project.sample_type or '(not set)'}",
+        f"Single-cell assay: {project.single_cell_assay or '(not set)'}",
         f"Library status: {'Prepared' if project.is_prepared else 'Planning'}",
         f"Turnaround preference: {project.turnaround}",
         f"Final pool QC: {project.final_pool_qc}",

@@ -9,12 +9,14 @@ from genomics_cost_estimator.compute import (
     calculate_option_result,
     calculate_pool_requested_reads,
     calculate_required_reads,
+    calculate_shared_lane_option_result,
     expected_delivered_reads_per_cell,
     populate_required_reads,
 )
 from genomics_cost_estimator.config import AppConfig
 from genomics_cost_estimator.io import load_assay_library_rules, load_pooling_compatibility
 from genomics_cost_estimator.models import LibraryInstance, SequencingOption
+from genomics_cost_estimator.options import label_option_result
 from genomics_cost_estimator.pooling import (
     assign_pools,
     calculate_pool_fractions,
@@ -135,3 +137,59 @@ class TestCalculateOptionResult:
         option = SequencingOption(service_id="2449", display_name="Shared Lane", read_capacity_pairs=50_000_000)
         result = calculate_option_result(gex, option, Decimal("1485"), purchased_capacity=700_000_000)
         assert result.purchased_capacity == 700_000_000
+
+
+class TestSharedLaneOptionResult:
+    """DTCE-3: fold the first/additional 50M increments into one purchasable option."""
+
+    FIRST = SequencingOption(
+        service_id="2449", display_name="Shared Lane (first 50M)",
+        instrument="NovaSeq X Plus", run_unit="shared_lane_first_50m",
+        read_capacity_pairs=50_000_000, max_cycles=300,
+    )
+
+    def _gex_pool(self):
+        return next(p for p in _pipeline() if p.library_types == ["GEX"])
+
+    def test_690m_pool_rounds_up_to_700m_and_prices_all_increments(self):
+        # Acceptance test #6, now at the option-result level: 690M -> 14 x 50M = 700M,
+        # $185 + 13 x $100 = $1,485 internal, and coverage just over 1.0 -> recommended.
+        result = calculate_shared_lane_option_result(
+            self._gex_pool(), self.FIRST, Decimal("185"), Decimal("100")
+        )
+        assert result.purchased_capacity == 700_000_000
+        assert result.cost == Decimal("1485.00")
+        assert result.coverage_factor == pytest.approx(700 / 690, abs=1e-4)
+        assert result.sequencing_option.display_name == "Shared Lane (14 × 50M)"
+        assert label_option_result(result) == "recommended"
+
+    def test_external_prices_sum_correctly(self):
+        result = calculate_shared_lane_option_result(
+            self._gex_pool(), self.FIRST, Decimal("305"), Decimal("165")
+        )
+        assert result.cost == Decimal("2450.00")  # 305 + 13 x 165
+
+    def test_missing_additional_price_yields_staff_review(self):
+        # >1 increment needed but the additional-increment price is absent -> no cost.
+        result = calculate_shared_lane_option_result(
+            self._gex_pool(), self.FIRST, Decimal("185"), None
+        )
+        assert result.cost is None
+        assert result.purchased_capacity == 700_000_000  # capacity still shown
+        assert label_option_result(result) == "staff_review"
+
+    def test_missing_first_price_yields_staff_review(self):
+        result = calculate_shared_lane_option_result(
+            self._gex_pool(), self.FIRST, None, Decimal("100")
+        )
+        assert result.cost is None
+        assert label_option_result(result) == "staff_review"
+
+    def test_small_pool_uses_only_the_first_increment(self):
+        small = self._gex_pool().model_copy(update={"total_requested_reads": 40_000_000})
+        result = calculate_shared_lane_option_result(
+            small, self.FIRST, Decimal("185"), None  # additional not needed
+        )
+        assert result.purchased_capacity == 50_000_000
+        assert result.cost == Decimal("185")
+        assert result.sequencing_option.display_name == "Shared Lane (1 × 50M)"

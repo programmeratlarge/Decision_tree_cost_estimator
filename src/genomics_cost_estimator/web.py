@@ -18,9 +18,16 @@ from fastapi import FastAPI, Form, Request
 from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 
-from .compute import calculate_option_result, populate_required_reads
+from .compute import (
+    SHARED_LANE_ADD_UNIT,
+    SHARED_LANE_FIRST_UNIT,
+    calculate_option_result,
+    calculate_shared_lane_option_result,
+    populate_required_reads,
+)
+from .config import get_config
 from .io import DataTables, export_results_to_excel, load_all
-from .models import OptionResult, Pool, Project, Report, Sample
+from .models import OptionResult, Pool, Project, Report, Sample, SequencingOption
 from .options import (
     filter_options_for_pool,
     label_option_result,
@@ -116,17 +123,52 @@ def _build_pools(state: WizardState) -> list[Pool]:
     return [calculate_pool_fractions(pool) for pool in pools]
 
 
+def _resolve(service_id: str, pricing_category: str):
+    price_row = price_for_service(DATA.lims_services, service_id)
+    return resolve_price(price_row, pricing_category) if price_row else None
+
+
+def _shared_lane_result(
+    pool: Pool,
+    first_option: SequencingOption,
+    add_option: SequencingOption | None,
+    pricing_category: str,
+) -> OptionResult:
+    """One combined shared-lane result: increments rounded up and priced together."""
+    result = calculate_shared_lane_option_result(
+        pool,
+        first_option,
+        _resolve(first_option.service_id, pricing_category),
+        _resolve(add_option.service_id, pricing_category) if add_option else None,
+        increment_reads=get_config().shared_lane_increment,
+    )
+    return result.model_copy(update={"label": label_option_result(result)})
+
+
 def _option_results_by_pool(
     pools: list[Pool], pricing_category: str
 ) -> dict[str, list[OptionResult]]:
     results: dict[str, list[OptionResult]] = {}
     for pool in pools:
         pool_results: list[OptionResult] = []
+        shared_first: SequencingOption | None = None
+        shared_add: SequencingOption | None = None
         for option in filter_options_for_pool(pool, DATA.sequencing_options):
-            price_row = price_for_service(DATA.lims_services, option.service_id)
-            price = resolve_price(price_row, pricing_category) if price_row else None
+            # The two shared-lane increments are collapsed into one priced row below,
+            # so they never go through the per-option loop.
+            if option.run_unit == SHARED_LANE_FIRST_UNIT:
+                shared_first = option
+                continue
+            if option.run_unit == SHARED_LANE_ADD_UNIT:
+                shared_add = option
+                continue
+            price = _resolve(option.service_id, pricing_category)
             result = calculate_option_result(pool, option, price)
             pool_results.append(result.model_copy(update={"label": label_option_result(result)}))
+        if shared_first is not None:
+            pool_results.append(
+                _shared_lane_result(pool, shared_first, shared_add, pricing_category)
+            )
         results[pool.pool_id] = rank_option_results(pool_results)
     return results
 

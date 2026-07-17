@@ -41,7 +41,7 @@ server in the background on port 7863.
 uv run pytest -q
 ```
 
-Expected: **159 passed, 1 skipped**. The skipped test is the WeasyPrint PDF renderer, which
+Expected: **166 passed, 1 skipped**. The skipped test is the WeasyPrint PDF renderer, which
 needs GTK3 (absent on Windows dev boxes, present in Docker).
 
 ## Docker

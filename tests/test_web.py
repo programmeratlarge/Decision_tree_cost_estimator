@@ -266,6 +266,30 @@ class TestFullFlowToReport:
         assert "GEX" in resp.text and "ATAC" in resp.text
 
 
+class TestSharedLaneOptionOnOptionsTab:
+    """DTCE-3: the Options tab shows shared lanes as one rounded-up purchase, not 50M."""
+
+    def _options_text(self, client: TestClient) -> str:
+        _enter_tenx(client)
+        _set_three_sample_gex_atac(client)
+        client.post("/tenx/depth", data={"reads_GEX": "30000", "reads_ATAC": "30000"})
+        return client.get("/tenx/options").text
+
+    def test_shows_one_combined_shared_lane_row(self, client: TestClient):
+        text = self._options_text(client)
+        # 690M -> 14 x 50M = 700M at $1,485 internal, a genuinely competitive option.
+        assert "Shared Lane (14 × 50M)" in text
+        assert "700,000,000" in text
+        assert "1,485.00" in text
+
+    def test_no_longer_shows_the_raw_50m_increment_rows(self, client: TestClient):
+        text = self._options_text(client)
+        assert "Shared Lane (first 50M)" not in text
+        assert "Shared Lane (additional 50M)" not in text
+        # The old single-increment coverage (50M / 690M = 0.07x) is gone.
+        assert "0.07" not in text
+
+
 class TestDepthRecomputesWithoutReentry:
     def test_changing_depth_updates_requested_reads(self, client: TestClient):
         """Acceptance test #5: adjust depth, options recompute, samples not re-entered."""

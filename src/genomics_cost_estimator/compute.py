@@ -5,9 +5,15 @@ Pure functions, independent of the web layer. All read counts are read pairs.
 
 from __future__ import annotations
 
+import math
 from decimal import Decimal
 
 from .models import LibraryInstance, OptionResult, Pool, SequencingOption
+from .pricing import calculate_shared_lane_price
+
+# run_unit values that mark the two shared-lane price rows in sequencing_options.csv.
+SHARED_LANE_FIRST_UNIT = "shared_lane_first_50m"
+SHARED_LANE_ADD_UNIT = "shared_lane_add_50m"
 
 
 def calculate_required_reads(library: LibraryInstance) -> int:
@@ -76,3 +82,46 @@ def calculate_option_result(
         under_over_target_pct=under_over_pct,
         cost=price,
     )
+
+
+def calculate_shared_lane_option_result(
+    pool: Pool,
+    first_increment_option: SequencingOption,
+    first_increment_price: Decimal | None,
+    additional_increment_price: Decimal | None,
+    increment_reads: int = 50_000_000,
+) -> OptionResult:
+    """Fold the first + additional shared-lane increments into one purchasable option.
+
+    Shared lanes are sold in fixed increments: the pool's requested reads round *up* to
+    the next increment, priced as one first increment plus (N-1) additional increments.
+    The returned OptionResult carries the rounded-up capacity and total cost so its
+    coverage and label reflect the real purchase rather than a single 50M increment.
+
+    A price required for the purchase but missing (the first increment always, the
+    additional increment only when more than one is needed) yields ``cost=None``, which
+    ``label_option_result`` renders as staff review.
+    """
+    requested = pool.total_requested_reads or calculate_pool_requested_reads(pool)
+    num_increments = math.ceil(requested / increment_reads) if requested > 0 else 0
+    purchased = num_increments * increment_reads
+
+    needs_additional = num_increments > 1
+    if first_increment_price is None or (needs_additional and additional_increment_price is None):
+        cost: Decimal | None = None
+    else:
+        cost = calculate_shared_lane_price(
+            requested,
+            first_increment_price,
+            additional_increment_price or Decimal("0"),
+            increment_reads,
+        ).total_cost
+
+    combined_option = first_increment_option.model_copy(
+        update={
+            "display_name": f"Shared Lane ({num_increments} × {increment_reads // 1_000_000}M)",
+            "run_unit": "shared_lane",
+            "read_capacity_pairs": purchased,
+        }
+    )
+    return calculate_option_result(pool, combined_option, cost, purchased_capacity=purchased)

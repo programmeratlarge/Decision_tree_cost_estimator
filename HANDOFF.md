@@ -24,7 +24,7 @@ uv sync
 
 # 2. Run the tests
 uv run pytest -q
-#    Expected: 159 passed, 1 skipped
+#    Expected: 166 passed, 1 skipped
 #    (the skip is the WeasyPrint PDF test — needs GTK3, absent on Windows, present in Docker)
 
 # 3. Run the app locally
@@ -61,7 +61,9 @@ src/genomics_cost_estimator/
   pooling.py      expand_samples_to_libraries, assign_pools (union-find over the explicit
                   compatibility table — never name-inferred), calculate_pool_fractions
   compute.py      calculate_required_reads (+weighted), calculate_pool_requested_reads,
-                  coverage factor, expected delivered depth, calculate_option_result
+                  coverage factor, expected delivered depth, calculate_option_result,
+                  calculate_shared_lane_option_result (rounds a pool up to whole 50M
+                  increments and prices them as one combined shared-lane option)
   pricing.py      resolve_price (effective-date precedence), calculate_shared_lane_price,
                   calculate_priority_fee
   options.py      required_read_cycles, filter_options_for_pool (visible + interpretable

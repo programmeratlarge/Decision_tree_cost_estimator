@@ -51,6 +51,14 @@ class AppConfig:
         return self.data_dir / "assay_library_rules.csv"
 
     @property
+    def sample_types_path(self) -> Path:
+        return self.data_dir / "sample_types.csv"
+
+    @property
+    def single_cell_assays_path(self) -> Path:
+        return self.data_dir / "single_cell_assays.csv"
+
+    @property
     def pooling_compatibility_path(self) -> Path:
         return self.data_dir / "pooling_compatibility.csv"
 

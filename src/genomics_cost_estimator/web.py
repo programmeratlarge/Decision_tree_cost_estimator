@@ -27,7 +27,16 @@ from .compute import (
 )
 from .config import get_config
 from .io import DataTables, export_results_to_excel, load_all
-from .models import OptionResult, Pool, Project, Report, Sample, SequencingOption
+from .models import (
+    OptionResult,
+    Pool,
+    Project,
+    Report,
+    Sample,
+    SampleType,
+    SequencingOption,
+    SingleCellAssay,
+)
 from .options import (
     filter_options_for_pool,
     label_option_result,
@@ -69,7 +78,8 @@ class WizardState:
     service_key: str = ""
     disclaimer_accepted: bool = False
     project: Project | None = None
-    assay_code: str = ""
+    sample_type: str = ""  # sample_type_key
+    assay_code: str = ""  # single-cell assay_key; derives library_types from the rules
     library_types: list[str] = field(default_factory=list)
     samples: list[Sample] = field(default_factory=list)
     depth_overrides: dict[str, int] = field(default_factory=dict)
@@ -216,6 +226,34 @@ def _rule_for(assay_code: str, library_type: str):
     )
 
 
+# --- sample type + single-cell assay lookups (Samples tab) ----------------------------
+
+
+def _sample_type_by_key(key: str) -> SampleType | None:
+    return next((t for t in DATA.sample_types if t.sample_type_key == key), None)
+
+
+def _assay_by_key(key: str) -> SingleCellAssay | None:
+    return next((a for a in DATA.single_cell_assays if a.assay_key == key), None)
+
+
+def _assays_for_sample_type(sample_type: SampleType | None) -> list[SingleCellAssay]:
+    """The assays offered for a sample type. An unknown/missing type offers all assays."""
+    if sample_type is None:
+        return list(DATA.single_cell_assays)
+    allowed = set(sample_type.allowed_assays)
+    return [a for a in DATA.single_cell_assays if a.assay_key in allowed]
+
+
+def _library_types_for_assay(assay_key: str) -> list[str]:
+    """Library types an assay expands into, e.g. multiome -> [GEX, ATAC]. Order-preserving."""
+    seen: dict[str, None] = {}
+    for r in DATA.assay_library_rules:
+        if r.assay_code == assay_key:
+            seen.setdefault(r.library_type, None)
+    return list(seen)
+
+
 # --- step 1: disclaimer (applies to every service, so it gates the whole app) ---------
 
 
@@ -335,21 +373,42 @@ def select_service_and_project(
 # --- 10x flow: steps -----------------------------------------------------------------
 
 
+def _samples_context(state: WizardState, selected_sample_type: str, selected_assay: str) -> dict:
+    sample_type = _sample_type_by_key(selected_sample_type)
+    return {
+        "sample_types": DATA.sample_types,
+        "selected_sample_type": selected_sample_type,
+        "assays": _assays_for_sample_type(sample_type),
+        "selected_assay": selected_assay,
+        "state": state,
+    }
+
+
 @app.get("/tenx/samples")
 def samples_get(request: Request) -> Response:
     sid, state = _session(request)
     if state.project is None:
         return _redirect("/services", sid)
-    assays = sorted({r.assay_code for r in DATA.assay_library_rules})
-    library_types = sorted({r.library_type for r in DATA.assay_library_rules})
+    selected_type = state.sample_type or (
+        DATA.sample_types[0].sample_type_key if DATA.sample_types else ""
+    )
     return _render(
         request,
         sid,
         "tenx/samples.html",
         "samples",
-        assays=assays,
-        library_types=library_types,
-        state=state,
+        **_samples_context(state, selected_type, state.assay_code),
+    )
+
+
+@app.get("/tenx/samples/assays")
+def sample_assays(request: Request, sample_type: str = "") -> Response:
+    """HTMX partial: the assay options allowed for the chosen sample type."""
+    st = _sample_type_by_key(sample_type)
+    return templates.TemplateResponse(
+        request,
+        "partials/assay_options.html",
+        {"request": request, "assays": _assays_for_sample_type(st), "selected_assay": ""},
     )
 
 
@@ -361,8 +420,8 @@ def sample_row(request: Request) -> Response:
 @app.post("/tenx/samples")
 def samples_post(
     request: Request,
-    assay_code: str = Form(...),
-    library_types: list[str] = Form(default=[]),
+    sample_type: str = Form(default=""),
+    assay_code: str = Form(default=""),
     sample_name: list[str] = Form(default=[]),
     target_cells: list[str] = Form(default=[]),
 ) -> Response:
@@ -386,29 +445,37 @@ def samples_post(
             continue
         samples.append(Sample(sample_name=name, target_cells=count))
 
-    if not library_types:
-        errors.append("Select at least one library type.")
+    st = _sample_type_by_key(sample_type)
+    assay = _assay_by_key(assay_code)
+    if st is None:
+        errors.append("Select a single-cell sample type.")
+    if assay is None:
+        errors.append("Select a single-cell assay.")
+    elif st is not None and assay.assay_key not in st.allowed_assays:
+        errors.append(
+            f"'{assay.display_name}' is not available for sample type '{st.display_name}'."
+        )
     if not samples:
         errors.append("Enter at least one sample with a positive target-cell count.")
 
     if errors:
-        assays = sorted({r.assay_code for r in DATA.assay_library_rules})
-        all_types = sorted({r.library_type for r in DATA.assay_library_rules})
         return _render(
             request,
             sid,
             "tenx/samples.html",
             "samples",
-            assays=assays,
-            library_types=all_types,
-            state=state,
+            **_samples_context(state, sample_type, assay_code),
             errors=errors,
         )
 
-    state.assay_code = assay_code
-    state.library_types = library_types
+    state.sample_type = sample_type
+    state.assay_code = assay.assay_key
+    state.library_types = _library_types_for_assay(assay.assay_key)
     state.samples = samples
     state.depth_overrides = {}
+    state.project = state.project.model_copy(
+        update={"sample_type": st.display_name, "single_cell_assay": assay.display_name}
+    )
     return _redirect("/tenx/pooling", sid)
 
 
@@ -433,12 +500,14 @@ def depth_get(request: Request) -> Response:
     sid, state = _session(request)
     if not state.samples:
         return _redirect("/tenx/samples", sid)
+    sample_type = _sample_type_by_key(state.sample_type)
+    multiplier = sample_type.depth_multiplier if sample_type else 1.0
     rows = []
     for lib_type in state.library_types:
         rule = _rule_for(state.assay_code, lib_type)
-        current = state.depth_overrides.get(
-            lib_type, (rule.typical_reads_per_cell if rule else 0) or 0
-        )
+        typical = (rule.typical_reads_per_cell if rule else 0) or 0
+        # The sample type nudges the starting depth (provisional; multipliers are 1.0 today).
+        current = state.depth_overrides.get(lib_type, round(typical * multiplier))
         rows.append(
             {
                 "library_type": lib_type,

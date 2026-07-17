@@ -22,8 +22,10 @@ from .models import (
     PriceRow,
     Project,
     Report,
+    SampleType,
     SequencingOption,
     ServiceEntry,
+    SingleCellAssay,
 )
 
 
@@ -204,6 +206,38 @@ def load_assay_library_rules(path) -> list[AssayLibraryRule]:
     return rules
 
 
+def load_single_cell_assays(path) -> list[SingleCellAssay]:
+    df = load_csv_or_xlsx(path)
+    _require_columns(df, {"assay_key", "display_name"}, "single_cell_assays")
+    assays = [
+        SingleCellAssay(
+            assay_key=_str(row, "assay_key"),
+            display_name=_str(row, "display_name"),
+            sort_order=_opt_int(row, "sort_order") or 0,
+        )
+        for _, row in df.iterrows()
+    ]
+    assays.sort(key=lambda a: a.sort_order)
+    return assays
+
+
+def load_sample_types(path) -> list[SampleType]:
+    df = load_csv_or_xlsx(path)
+    _require_columns(df, {"sample_type_key", "display_name", "allowed_assays"}, "sample_types")
+    types = [
+        SampleType(
+            sample_type_key=_str(row, "sample_type_key"),
+            display_name=_str(row, "display_name"),
+            sort_order=_opt_int(row, "sort_order") or 0,
+            allowed_assays=_split_list(_str(row, "allowed_assays")),
+            depth_multiplier=_opt_float(row, "depth_multiplier") or 1.0,
+        )
+        for _, row in df.iterrows()
+    ]
+    types.sort(key=lambda t: t.sort_order)
+    return types
+
+
 def load_pooling_compatibility(path) -> dict[tuple[str, str], bool]:
     """Return an explicit compatibility lookup keyed by (library_type_a, library_type_b)."""
     df = load_csv_or_xlsx(path)
@@ -238,6 +272,8 @@ class DataTables:
     lims_services: list[PriceRow]
     sequencing_options: list[SequencingOption]
     assay_library_rules: list[AssayLibraryRule]
+    single_cell_assays: list[SingleCellAssay]
+    sample_types: list[SampleType]
     pooling_compatibility: dict[tuple[str, str], bool]
     ui_help_text: dict[str, str]
     disclaimer: str
@@ -250,6 +286,8 @@ def load_all(config: AppConfig | None = None) -> DataTables:
         lims_services=load_lims_services(cfg.lims_services_path),
         sequencing_options=load_sequencing_options(cfg.sequencing_options_path),
         assay_library_rules=load_assay_library_rules(cfg.assay_library_rules_path),
+        single_cell_assays=load_single_cell_assays(cfg.single_cell_assays_path),
+        sample_types=load_sample_types(cfg.sample_types_path),
         pooling_compatibility=load_pooling_compatibility(cfg.pooling_compatibility_path),
         ui_help_text=load_ui_help_text(cfg.ui_help_text_path),
         disclaimer=load_disclaimer(cfg.disclaimer_path),
@@ -278,6 +316,8 @@ def _sheet_input_summary(report: Report, project: Project) -> pd.DataFrame:
             {"Field": "Project Name", "Value": project.project_name},
             {"Field": "Pricing Category", "Value": project.pricing_category or ""},
             {"Field": "PI/Contact", "Value": project.pi_contact},
+            {"Field": "Sample Type", "Value": project.sample_type},
+            {"Field": "Single-Cell Assay", "Value": project.single_cell_assay},
             {"Field": "Library Status", "Value": "Prepared" if project.is_prepared else "Planning"},
             {"Field": "Disclaimer", "Value": report.disclaimer},
         ]

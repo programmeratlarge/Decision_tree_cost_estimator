@@ -15,3 +15,4 @@ VDJ,CSP,yes
 CSP,VDJ,yes
 ATAC,CSP,no
 CSP,ATAC,no
+FLEX,FLEX,yes

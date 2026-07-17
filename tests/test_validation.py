@@ -69,20 +69,20 @@ class TestValidateRulesTables:
 
     def test_known_assay_and_library_types_clean(self):
         msgs = validate_rules_tables(
-            LIMS, OPTIONS, RULES, COMPAT, assay_code="CG000338", library_types=["GEX", "ATAC"]
+            LIMS, OPTIONS, RULES, COMPAT, assay_code="multiome", library_types=["GEX", "ATAC"]
         )
         assert Severity.staff_review not in _severities(msgs)
 
     def test_library_type_not_valid_for_assay_is_staff_review(self):
-        # CG000208 defines GEX + VDJ, not ATAC.
+        # immune_profiling defines VDJ, not ATAC.
         msgs = validate_rules_tables(
-            LIMS, OPTIONS, RULES, COMPAT, assay_code="CG000208", library_types=["ATAC"]
+            LIMS, OPTIONS, RULES, COMPAT, assay_code="immune_profiling", library_types=["ATAC"]
         )
         assert any(m.field == "library_types" and m.severity == Severity.staff_review for m in msgs)
 
     def test_undefined_compatibility_pair_is_staff_review(self):
         msgs = validate_rules_tables(
-            LIMS, OPTIONS, RULES, COMPAT, assay_code="CG000338", library_types=["GEX", "SPATIAL"]
+            LIMS, OPTIONS, RULES, COMPAT, assay_code="multiome", library_types=["GEX", "SPATIAL"]
         )
         assert any(
             m.field == "library_types" and "Compatibility" in m.message for m in msgs
@@ -97,12 +97,12 @@ class TestValidateRulesTables:
 class TestValidateLibraryDepths:
     def _lib(self, reads):
         return LibraryInstance(
-            sample_name="S1", library_type="GEX", assay_code="CG000338",
+            sample_name="S1", library_type="GEX", assay_code="multiome",
             target_cells=5000, desired_reads_per_cell=reads,
         )
 
     def test_within_range_no_warning(self):
-        # CG000338 GEX: min 20000, deep 50000.
+        # multiome GEX: min 20000, deep 50000.
         assert validate_library_depths([self._lib(25000)], RULES) == []
 
     def test_below_minimum_warns(self):
@@ -134,7 +134,7 @@ class TestRunAllValidations:
             project=Project(pricing_category="internal"),
             samples=[Sample(sample_name="S1", target_cells=5000)],
             lims_services=LIMS, options=OPTIONS, rules=RULES, compatibility=COMPAT,
-            assay_code="CG000338", library_types=["GEX", "ATAC"],
+            assay_code="multiome", library_types=["GEX", "ATAC"],
         )
         assert result.is_blocking is False
         assert result.needs_staff_review is False

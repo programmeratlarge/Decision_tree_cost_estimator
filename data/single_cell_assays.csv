@@ -1,0 +1,10 @@
+assay_key,display_name,sort_order
+3prime_scrna,3'scRNA,1
+3prime_scrna_ocm,3'scRNA OCM,2
+scrna_flex,scRNA flex,3
+5prime_scrna,5'scRNA,4
+5prime_scrna_ocm,5'scRNA OCM,5
+atac,ATAC,6
+immune_profiling,Immune profiling,7
+immune_profiling_ocm,Immune profiling OCM,8
+multiome,Multiome (ATAC + gene expression),9

@@ -87,8 +87,8 @@ class TestLoadAssayRules:
     def test_loads_gex_and_atac_rules(self):
         rules = load_assay_library_rules(DATA_DIR / "assay_library_rules.csv")
         by_key = {(r.assay_code, r.library_type): r for r in rules}
-        assert by_key[("CG000338", "GEX")].compatibility_group == "GEX_multiome"
-        assert by_key[("CG000338", "ATAC")].compatibility_group == "ATAC_multiome"
+        assert by_key[("multiome", "GEX")].compatibility_group == "GEX_multiome"
+        assert by_key[("multiome", "ATAC")].compatibility_group == "ATAC_multiome"
 
 
 class TestLoadPoolingCompatibility:

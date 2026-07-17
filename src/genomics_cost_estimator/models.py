@@ -60,11 +60,40 @@ class ServiceEntry(BaseModel):
     notes: str = ""
 
 
+class SingleCellAssay(BaseModel):
+    """One selectable 10x single-cell assay on the Samples tab (e.g. 3'scRNA, Multiome).
+
+    Its constituent library types, read structures, and default depths live in the
+    ``assay_library_rules`` table keyed by ``assay_key``.
+    """
+
+    assay_key: str
+    display_name: str
+    sort_order: int = 0
+
+
+class SampleType(BaseModel):
+    """A biological sample type (e.g. Live cell suspension, FFPE block).
+
+    ``allowed_assays`` constrains which assays the Samples tab offers for this type;
+    ``depth_multiplier`` scales the assay's default reads/cell (provisional — pending
+    facility values, currently 1.0 for every type).
+    """
+
+    sample_type_key: str
+    display_name: str
+    sort_order: int = 0
+    allowed_assays: list[str] = Field(default_factory=list)
+    depth_multiplier: float = 1.0
+
+
 class Project(BaseModel):
     project_name: str = ""
     pricing_category: Literal["internal", "external"] | None = None
     pi_contact: str = ""
     is_prepared: bool = False
+    sample_type: str = ""
+    single_cell_assay: str = ""
     final_pool_qc: Literal["yes", "no", "unknown"] = "unknown"
     turnaround: Literal["standard", "short", "urgent", "unknown"] = "unknown"
     created_at: str = ""

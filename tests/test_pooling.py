@@ -51,8 +51,8 @@ class TestExpandSamplesToLibraries:
         libs = expand_samples_to_libraries(
             fx.SAMPLES, ["ATAC"], RULES, assay_code=fx.ASSAY_CODE
         )
-        # PLACEHOLDER_MULTI ATAC typical = 25000.
-        assert all(lib.desired_reads_per_cell == 25_000 for lib in libs)
+        # multiome ATAC typical = 20000.
+        assert all(lib.desired_reads_per_cell == 20_000 for lib in libs)
 
     def test_missing_rule_records_warning(self):
         libs = expand_samples_to_libraries(
@@ -77,7 +77,7 @@ class TestAssignPools:
         # GEX + VDJ are marked compatible -> one pool.
         libs = expand_samples_to_libraries(
             [Sample(sample_name="S1", target_cells=5000)],
-            ["GEX", "VDJ"], RULES, assay_code="CG000208",
+            ["GEX", "VDJ"], RULES, assay_code="immune_profiling",
         )
         pools = assign_pools(libs, COMPAT)
         assert len(pools) == 1
